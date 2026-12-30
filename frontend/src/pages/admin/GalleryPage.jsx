@@ -166,7 +166,7 @@ export default function GalleryPage() {
 
         try {
             await galleryApi.remove(pending.record.id);
-            setToast({ type: 'success', message: 'Image hidden from the gallery.' });
+            setToast({ type: 'success', message: 'Image permanently deleted from the gallery.' });
             setPending(null);
             await loadImages();
         } catch (err) {
@@ -422,7 +422,7 @@ export default function GalleryPage() {
                             ? 'Upload this image? It will appear in the public gallery.'
                             : pending.kind === 'update'
                                 ? `Save changes to “${pending.record.title || 'this image'}”?`
-                                : `Delete “${pending.record.title || 'this image'}”? It will be hidden from the gallery.`
+                                : `Delete “${pending.record.title || 'this image'}”? This will permanently delete the image from the gallery and storage. This action cannot be undone.`
                 }
                 confirmLabel={
                     pending?.kind === 'delete'

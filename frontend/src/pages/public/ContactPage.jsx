@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import shop_3 from '../../assets/shop_3.jpg';
 
 /* -------------------------------------------------------------------------
    Business contact configuration — verified values from the site's footer.
@@ -20,14 +21,15 @@ const MAP_EMBED_URL = `https://maps.google.com/maps?q=${MAP_QUERY}&z=15&output=e
 const MAP_DIRECTIONS_URL = `https://www.google.com/maps/search/?api=1&query=${MAP_QUERY}`;
 
 /* Palette */
-const CREAM = '#FFFBEB';
-const BERRY = '#D9468F';
-const MINT = '#E0F7FA';
-const AQUA = '#0891B2';
-const COCOA = '#2A1E1C';
-const COCOA_SOFT = '#6B5A55';
-const GOLD = '#FFC83D';
-const HAIRLINE = '#EFE3D6';
+/* Palette — Frosty Pearls Brand (Pink Mist, Fresh Sky, Vanilla Cream) */
+const CREAM = '#FFF5DD';
+const BERRY = '#B84C7D';
+const MINT = '#EFF9FE';
+const AQUA = '#40AADF';
+const COCOA = '#302A35';
+const COCOA_SOFT = '#544C5C';
+const GOLD = '#DF97B8';
+const HAIRLINE = '#EFE3EA';
 
 const SUBJECTS = [
   'General Enquiry',
@@ -529,7 +531,7 @@ export default function ContactPage() {
                   style={
                     noticeTone === 'error'
                       ? { backgroundColor: '#FDECEA', color: '#B42318' }
-                      : { backgroundColor: MINT, color: '#0B6470' }
+                      : { backgroundColor: MINT, color: '#177EB3' }
                   }
                 >
                   {notice}
@@ -588,15 +590,17 @@ export default function ContactPage() {
           </div>
 
           <div
-            className="mt-7 overflow-hidden rounded-2xl border"
+            className="relative mt-7 h-[280px] w-full overflow-hidden rounded-2xl border sm:h-[360px] lg:h-[420px]"
             style={{ borderColor: HAIRLINE }}
           >
             <iframe
               title="Map to Frosty Pearl's in Gottigere, Bengaluru"
               src={MAP_EMBED_URL}
-              loading="lazy"
+              width="100%"
+              height="100%"
+              allowFullScreen
               referrerPolicy="no-referrer-when-downgrade"
-              className="block h-[280px] w-full sm:h-[360px] lg:h-[420px]"
+              className="absolute inset-0 block h-full w-full border-0"
             />
           </div>
 
@@ -629,39 +633,66 @@ export default function ContactPage() {
         </section>
       </div>
 
-      {/* 5 — Closing */}
-      <section className="w-full" style={{ backgroundColor: CREAM }}>
-        <div className="mx-auto flex max-w-6xl flex-col items-start gap-4 px-4 py-12 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <div>
-            <h2 className="max-w-[24ch] font-serif text-[1.4rem] font-bold leading-tight sm:text-2xl" style={{ color: COCOA }}>
-              Your Next Visit Could Be Just Around the Corner
-              <span style={{ color: BERRY }}>.</span>
-            </h2>
-            <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed" style={{ color: COCOA_SOFT }}>
-              Whether it&rsquo;s a quick question or a plan to visit us, we&rsquo;re always happy to
-              hear from you.
-            </p>
-          </div>
+      {/* 5 — Closing invitation */}
+      <section className="mx-auto max-w-6xl px-4 pb-14 pt-4 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20">
+        <div className="overflow-hidden rounded-3xl border border-pink-mist/40 bg-cream p-5 sm:p-8 lg:p-12">
+          <div className="grid items-center gap-7 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
+            <div className="order-2 lg:order-1">
 
-          <Link
-            to="/menu"
-            className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-full border bg-white px-6 text-[14.5px] font-semibold transition-colors hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9468F]"
-            style={{ borderColor: '#E6D8C6', color: COCOA }}
-          >
-            Explore Our Menu
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </Link>
+              <h2
+                className="mt-4 max-w-[22ch] font-serif text-[1.75rem] font-bold leading-[1.12] sm:text-4xl lg:text-[2.4rem]"
+                style={{ color: COCOA }}
+              >
+                Your Next Visit Could Be Just Around the Corner
+                <span style={{ color: BERRY }}>.</span>
+              </h2>
+
+              <p className="mt-3.5 max-w-[54ch] text-[15px] leading-[1.7]" style={{ color: COCOA_SOFT }}>
+                Whether it&rsquo;s a quick question or a plan to visit us, we&rsquo;re always happy to
+                hear from you.
+              </p>
+
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <Link
+                  to="/menu"
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-pink-rich px-7 text-[15px] font-semibold text-white shadow-xs transition-all active:scale-95 hover:bg-pink-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-rich focus-visible:ring-offset-2"
+                >
+                  Explore Our Menu
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
+                </Link>
+
+                <a
+                  href={`tel:${BUSINESS.phoneTel}`}
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-full border-2 border-fresh-sky/50 bg-white px-7 text-[15px] font-semibold text-ink transition-all active:scale-95 hover:bg-soft-blue hover:text-sky-rich focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fresh-sky"
+                >
+                  Call Us · {BUSINESS.phoneDisplay}
+                </a>
+              </div>
+            </div>
+
+            <div className="order-1 lg:order-2">
+              <div className="overflow-hidden rounded-2xl border-4 border-white bg-white shadow-md">
+                <img
+                  src={shop_3}
+                  alt="Frosty Pearl's storefront in the evening"
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-[16/10] w-full object-cover sm:aspect-[4/3]"
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </div>

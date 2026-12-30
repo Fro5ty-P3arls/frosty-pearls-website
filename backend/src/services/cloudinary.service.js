@@ -155,3 +155,50 @@ export async function deleteImage(publicId) {
   }
 }
 
+/**
+ * Extracts the Cloudinary public ID from a Cloudinary upload URL.
+ * Returns null for non-Cloudinary URLs or URLs outside the project namespace.
+ */
+export function extractCloudinaryPublicIdFromUrl(imageUrl) {
+  if (typeof imageUrl !== 'string' || !imageUrl.trim()) return null;
+
+  try {
+    const parsed = new URL(imageUrl.trim());
+    if (
+      parsed.hostname !== 'res.cloudinary.com' &&
+      !parsed.hostname.endsWith('.cloudinary.com')
+    ) {
+      return null;
+    }
+
+    const uploadMarker = '/image/upload/';
+    const markerIndex = parsed.pathname.indexOf(uploadMarker);
+    if (markerIndex === -1) return null;
+
+    let remainder = parsed.pathname.slice(markerIndex + uploadMarker.length);
+    // Strip optional version prefix (e.g. v1710000000/)
+    remainder = remainder.replace(/^v\d+\//, '');
+    // Strip file extension
+    const publicId = remainder.replace(/\.[^/.]+$/, '');
+
+    if (!publicId || publicId.includes('..') || !publicId.startsWith(`${CLOUDINARY_ROOT_FOLDER}/`)) {
+      return null;
+    }
+
+    return publicId;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Deletes an image by its Cloudinary URL. Non-Cloudinary URLs are safely ignored.
+ */
+export async function deleteImageByUrl(imageUrl) {
+  const publicId = extractCloudinaryPublicIdFromUrl(imageUrl);
+  if (!publicId) {
+    return { deleted: false, result: 'skipped' };
+  }
+  return deleteImage(publicId);
+}
+

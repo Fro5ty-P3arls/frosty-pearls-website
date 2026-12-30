@@ -7,6 +7,7 @@ import {
   updateAnnouncement,
   softDeleteAnnouncement,
 } from '../services/announcement.service.js';
+import { kickSnapshotWorker } from '../services/snapshot.service.js';
 
 import {
   parsePublicListQuery,
@@ -73,6 +74,7 @@ export async function adminGetAnnouncement(req, res) {
 export async function adminCreateAnnouncement(req, res) {
   const fields = validateCreateAnnouncement(req.body);
   const announcement = await createAnnouncement(fields, req.file);
+  kickSnapshotWorker('announcement:create');
 
   res.status(201).json({
     success: true,
@@ -84,6 +86,7 @@ export async function adminCreateAnnouncement(req, res) {
 export async function adminUpdateAnnouncement(req, res) {
   const fields = validateUpdateAnnouncement(req.body);
   const announcement = await updateAnnouncement(req.params.id, fields, req.file);
+  kickSnapshotWorker('announcement:update');
 
   res.status(200).json({
     success: true,
@@ -94,6 +97,7 @@ export async function adminUpdateAnnouncement(req, res) {
 
 export async function adminDeleteAnnouncement(req, res) {
   const result = await softDeleteAnnouncement(req.params.id);
+  kickSnapshotWorker('announcement:delete');
 
   res.status(200).json({
     success: true,

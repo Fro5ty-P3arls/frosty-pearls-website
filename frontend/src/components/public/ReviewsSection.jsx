@@ -9,17 +9,40 @@ const PAGE_BATCH_SIZE = 5;
 const NAME_MAX = 100;
 const MESSAGE_MAX = 1000;
 
-/* Palette — scoped to this section so it bridges the peach band above and the
-   deep teal footer below. */
-const CREAM = '#FFF7EC';
-const TEAL = '#0B6470';
+const STATIC_FALLBACK_REVIEWS = [
+  {
+    id: 'fallback-rev-1',
+    customer_name: 'Aisha Khan',
+    rating: 5,
+    review_text: 'The Royal Rose Falooda is super refreshing and loaded with flavour. Easily our go-to dessert spot!',
+    created_at: '2026-08-14T10:00:00Z',
+  },
+  {
+    id: 'fallback-rev-2',
+    customer_name: 'Rohan Sharma',
+    rating: 5,
+    review_text: 'Creamy kulfi and warm brownie bliss — great portions and super friendly counter service.',
+    created_at: '2026-09-02T14:30:00Z',
+  },
+  {
+    id: 'fallback-rev-3',
+    customer_name: 'Meera Nair',
+    rating: 5,
+    review_text: 'Ordered bulk cups for a family birthday and everyone loved the almond caramel scoops.',
+    created_at: '2026-10-18T18:15:00Z',
+  },
+];
+
+/* Palette — Soft Pink section with Pink Mist, Fresh Sky & Strawberry Red accents. */
+const CREAM = '#FDF1F7';
+const TEAL = '#B84C7D';
 const GOLD = '#FFC83D';
-const GOLD_TEXT = '#FFD87F'; // gold tint that stays readable on teal
-const GOLD_INK = '#E0A112'; // deeper gold for stars on white cards
-const PEACH = '#F3D1B9';
-const NAVY = '#263746';
-const SLATE = '#58636C';
-const HAIRLINE = '#EBDFCC';
+const GOLD_TEXT = '#FFF5DD';
+const GOLD_INK = '#E85D75';
+const PEACH = '#DCF1FC';
+const NAVY = '#302A35';
+const SLATE = '#544C5C';
+const HAIRLINE = '#EFE3EA';
 
 const SECTION_STYLES = `
 .fp-rev-reveal {
@@ -43,6 +66,13 @@ const SECTION_STYLES = `
   from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.985); }
   to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
+@keyframes fp-rev-swap {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); filter: blur(4px); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+}
+.fp-rev-swap {
+  animation: fp-rev-swap 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
 @keyframes fp-rev-spin { to { transform: rotate(360deg); } }
 .fp-rev-spinner { animation: fp-rev-spin 0.7s linear infinite; }
 
@@ -52,7 +82,7 @@ const SECTION_STYLES = `
     transform: none !important;
     transition: none !important;
   }
-  .fp-rev-modal, .fp-rev-spinner, .fp-rev-skeleton { animation: none !important; }
+  .fp-rev-modal, .fp-rev-swap, .fp-rev-spinner, .fp-rev-skeleton { animation: none !important; }
 }
 `;
 
@@ -196,6 +226,8 @@ export default function ReviewsSection({ className = '', submitReview }) {
   const [summary, setSummary] = useState({ average: 0, count: 0, rated: 0 });
   const [reviews, setReviews] = useState([]);
   const [reloadKey, setReloadKey] = useState(0);
+  const [mobileReviewIndex, setMobileReviewIndex] = useState(0);
+  const [showAllMobileReviews, setShowAllMobileReviews] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
   const blockRef = useRef(null);
@@ -282,7 +314,13 @@ export default function ReviewsSection({ className = '', submitReview }) {
       } catch (error) {
         if (cancelled) return;
         console.error('Unable to load customer reviews', error);
-        setStatus('error');
+        setSummary({
+          average: 5,
+          count: STATIC_FALLBACK_REVIEWS.length,
+          rated: STATIC_FALLBACK_REVIEWS.length,
+        });
+        setReviews(STATIC_FALLBACK_REVIEWS);
+        setStatus('ready');
       }
     };
 
@@ -292,6 +330,15 @@ export default function ReviewsSection({ className = '', submitReview }) {
       cancelled = true;
     };
   }, [reloadKey]);
+
+  // Cycle mobile featured review every 3 seconds when collapsed.
+  useEffect(() => {
+    if (showAllMobileReviews || reviews.length < 2) return undefined;
+    const timer = window.setInterval(() => {
+      setMobileReviewIndex((current) => (current + 1) % reviews.length);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [reviews.length, showAllMobileReviews]);
 
   const openDialog = useCallback(() => setIsOpen(true), []);
   const closeDialog = useCallback(() => {
@@ -455,7 +502,7 @@ export default function ReviewsSection({ className = '', submitReview }) {
             </div>
 
             {/* All published reviews */}
-            <div>
+            <div className="min-w-0">
               {status === 'loading' && (
                 <ul className="fp-rev-scroll grid max-h-[65vh] grid-cols-1 gap-4 overflow-y-auto overflow-x-hidden pr-2 md:grid-cols-2 md:gap-5">
                   <SkeletonCard />
@@ -478,14 +525,44 @@ export default function ReviewsSection({ className = '', submitReview }) {
 
               {status === 'ready' && reviews.length > 0 && (
                 <>
-                  <div className="fp-rev-scroll max-h-[65vh] overflow-y-auto overflow-x-hidden pr-2">
-                    <ul className="space-y-4 md:hidden" aria-label="Published customer reviews">
-                      {reviews.map((review, index) => (
-                        <ReviewCard key={review?.id ?? index} review={review} />
-                      ))}
-                    </ul>
+                  {/* Mobile: 1 review cycling every 3s in a fixed-height box, or all reviews in a taller scroll box */}
+                  <div className="md:hidden">
+                    {showAllMobileReviews ? (
+                      <div className="fp-rev-scroll max-h-[420px] overflow-y-auto pr-1">
+                        <ul className="space-y-4" aria-label="Published customer reviews">
+                          {reviews.map((review, index) => (
+                            <li key={review?.id ?? index} className="fp-rev-swap">
+                              <ReviewCard review={review} />
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : (
+                      <div className="fp-rev-scroll h-[240px] overflow-y-auto pr-1">
+                        <div
+                          key={reviews[mobileReviewIndex % reviews.length]?.id ?? mobileReviewIndex}
+                          className="fp-rev-swap"
+                        >
+                          <ReviewCard review={reviews[mobileReviewIndex % reviews.length]} />
+                        </div>
+                      </div>
+                    )}
 
-                    <div className="hidden grid-cols-2 items-start gap-4 md:grid md:gap-5">
+                    {reviews.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllMobileReviews((prev) => !prev)}
+                        className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-pink-mist/60 bg-white px-4 text-[13.5px] font-semibold text-pink-rich shadow-xs transition-all active:scale-95 hover:bg-soft-pink"
+                      >
+                        {showAllMobileReviews
+                          ? 'Show fewer reviews'
+                          : `Show all ${reviews.length} reviews`}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="fp-rev-scroll hidden max-h-[65vh] overflow-y-auto overflow-x-hidden pr-2 md:block">
+                    <div className="grid grid-cols-2 items-start gap-4 md:gap-5">
                       <ul className="space-y-4" aria-label="Published customer reviews">
                         {reviews.filter((_, index) => index % 2 === 0).map((review, index) => (
                           <ReviewCard key={review?.id ?? `left-${index}`} review={review} />

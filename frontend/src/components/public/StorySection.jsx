@@ -10,9 +10,6 @@ import shopPhoto from '../../assets/shop.jpg';
  */
 const SHOP_IMAGE = shopPhoto;
 
-/** Deep berry surface, scoped to this section only. */
-const BERRY_SURFACE = '#8f2543';
-
 const HIGHLIGHTS = [
   {
     number: '01',
@@ -113,10 +110,7 @@ export default function StorySection({
     <section className={`w-full ${className}`.trim()} aria-labelledby={headingId}>
       <style>{STORY_STYLES}</style>
 
-      <div
-        className="w-full px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20"
-        style={{ backgroundColor: BERRY_SURFACE }}
-      >
+      <div className="w-full border-y border-pink-mist/30 bg-cream px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div
           ref={blockRef}
           className={`fp-story-reveal mx-auto max-w-6xl ${revealed ? 'is-in' : ''}`.trim()}
@@ -124,20 +118,16 @@ export default function StorySection({
           <div className="grid gap-10 md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] md:items-start md:gap-10 lg:gap-16">
             {/* Story */}
             <div className="md:pt-2 lg:pt-4">
-              <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.24em] text-honey">
-                <span aria-hidden="true" className="h-px w-8 bg-honey" />
-                A Little About Us
-              </p>
 
               <h2
                 id={headingId}
-                className="mt-5 max-w-[16ch] font-serif text-[2.1rem] font-bold leading-[1.08] tracking-[-0.015em] text-white [text-wrap:balance] sm:text-5xl lg:text-[3.4rem]"
+                className="mt-5 max-w-[16ch] font-serif text-[2.1rem] font-bold leading-[1.08] tracking-[-0.015em] text-ink [text-wrap:balance] sm:text-5xl lg:text-[3.4rem]"
               >
-                More Than Just a Scoop
-                <span className="text-honey">.</span>
+                More Than Just a <span className="text-pink-rich">Scoop</span>
+                <span className="text-fresh-sky">.</span>
               </h2>
 
-              <p className="mt-6 max-w-[56ch] text-[15.5px] leading-[1.8] text-white/85 sm:text-base">
+              <p className="mt-6 max-w-[56ch] text-[15.5px] leading-[1.8] text-ink-soft sm:text-base">
                 At Frosty Pearl&rsquo;s, we believe every dessert should be an experience worth
                 savouring. From handcrafted ice creams to rich faloodas, creamy kulfis and
                 refreshing lassis, there&rsquo;s something sweet waiting for everyone.
@@ -145,7 +135,7 @@ export default function StorySection({
             </div>
 
             {/* Shop photograph */}
-            <figure className="fp-story-media relative m-0 aspect-square w-full max-w-[320px] justify-self-center overflow-hidden rounded-[1.5rem] border border-white/15 bg-white/5 shadow-[0_34px_70px_-40px_rgba(0,0,0,0.85)] sm:max-w-[380px] sm:rounded-[1.75rem] md:mt-4 md:justify-self-end lg:mt-6">
+            <figure className="fp-story-media relative m-0 aspect-square w-full max-w-[320px] justify-self-center overflow-hidden rounded-[1.5rem] border-4 border-white bg-white shadow-[0_24px_48px_-30px_rgba(48,42,53,0.3)] sm:max-w-[380px] sm:rounded-[1.75rem] md:mt-4 md:justify-self-end lg:mt-6">
               {imageSrc ? (
                 <img
                   src={imageSrc}
@@ -158,35 +148,40 @@ export default function StorySection({
                 <ImageFallback />
               )}
 
-              {/* Honey matte, drawn inside the frame so it never crops the photo. */}
+              {/* Pink Mist inner frame */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-3 rounded-[1.1rem] border border-honey/45 sm:inset-4 sm:rounded-[1.35rem]"
+                className="pointer-events-none absolute inset-3 rounded-[1.1rem] border-2 border-pink-mist/55 sm:inset-4 sm:rounded-[1.35rem]"
               />
             </figure>
           </div>
 
           {/* Highlights */}
-          <div className="mt-14 border-t border-white/15 pt-10 sm:mt-16 sm:pt-12">
+          <div className="mt-14 border-t border-pink-mist/35 pt-10 sm:mt-16 sm:pt-12">
             <ul className="grid gap-8 sm:grid-cols-2 sm:gap-10 lg:grid-cols-3 lg:gap-0">
               {HIGHLIGHTS.map((item, i) => (
                 <li
                   key={item.number}
                   className={[
-                    'border-t border-white/15 pt-6 first:border-t-0 first:pt-0 sm:border-t-0 sm:pt-0',
-                    'lg:border-t-0 lg:border-l lg:border-white/15 lg:py-1',
+                    'border-t border-pink-mist/30 pt-6 first:border-t-0 first:pt-0 sm:border-t-0 sm:pt-0',
+                    'lg:border-t-0 lg:border-l lg:border-pink-mist/30 lg:py-1',
                     i === 0 ? 'lg:border-l-0 lg:pl-0 lg:pr-8' : '',
                     i === 1 ? 'lg:px-8' : '',
                     i === 2 ? 'lg:border-l lg:pl-8 lg:pr-0' : '',
                   ].join(' ')}
                 >
-                  <p className="font-serif text-sm font-semibold tracking-[0.08em] text-honey">
+                  <p
+                    className={[
+                      'font-serif text-sm font-bold tracking-[0.08em]',
+                      i === 0 ? 'text-pink-rich' : i === 1 ? 'text-sky-rich' : 'text-strawberry',
+                    ].join(' ')}
+                  >
                     {item.number}
                   </p>
-                  <h3 className="mt-2 font-serif text-lg font-bold leading-snug text-white sm:text-xl">
+                  <h3 className="mt-2 font-serif text-lg font-bold leading-snug text-ink sm:text-xl">
                     {item.title}
                   </h3>
-                  <p className="mt-2 max-w-[38ch] text-[14.5px] leading-relaxed text-white/75">
+                  <p className="mt-2 max-w-[38ch] text-[14.5px] leading-relaxed text-ink-soft">
                     {item.body}
                   </p>
                 </li>

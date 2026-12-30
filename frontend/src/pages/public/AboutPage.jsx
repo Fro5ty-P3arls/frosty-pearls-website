@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import shop_5 from '../../assets/shop_5.jpg';
@@ -10,24 +10,38 @@ import shop_1 from '../../assets/shop_1.jpg';
 import shop_7 from '../../assets/shop_7.jpg';
 import shop_3 from '../../assets/shop_3.jpg';
 
+/* Palette — Frosty Pearls Brand (Pink Mist, Fresh Sky, Vanilla Cream) */
+const CREAM = '#FFF5DD';
+const BERRY = '#B84C7D';
+const MINT = '#EFF9FE';
+const AQUA = '#40AADF';
+const COCOA = '#302A35';
+const COCOA_SOFT = '#544C5C';
+const GOLD = '#DF97B8';
+const HAIRLINE = '#EFE3EA';
 
-/* Palette */
-const CREAM = '#FFFBEB';
-const BERRY = '#D9468F';
-const MINT = '#E0F7FA';
-const AQUA = '#0891B2';
-const COCOA = '#2A1E1C';
-const COCOA_SOFT = '#6B5A55';
-const GOLD = '#FFC83D';
-const HAIRLINE = '#EFE3D6';
+const ABOUT_STYLES = `
+.fp-about-reveal {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition: opacity 0.65s ease-out, transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: opacity, transform;
+}
+.fp-about-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
 
-/**
- * Supply the shop photographs here (imported assets or URLs). Anything left
- * empty falls back to a designed panel, so the page never shows a broken image.
- *
- *   import shopFront from '../../assets/shop-front.jpg';
- *   const IMAGES = { hero: shopFront, ... };
- */
+@media (prefers-reduced-motion: reduce) {
+  .fp-about-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+`;
+
 const IMAGES = {
   hero: shop_5,
   heroSmall: shop_4,
@@ -66,14 +80,54 @@ const FEATURES = [
   },
 ];
 
+/** Lightweight one-shot scroll reveal using IntersectionObserver (GPU-only properties). */
+function RevealSection({ children, className = '', style }) {
+  const [visible, setVisible] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return undefined;
+
+    const rect = node.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.95 || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -6% 0px' }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <section
+      ref={ref}
+      style={style}
+      className={`fp-about-reveal ${visible ? 'is-visible' : ''} ${className}`.trim()}
+    >
+      {children}
+    </section>
+  );
+}
+
 /** Image with a brand-coloured fallback layered underneath. */
 function Photo({ src, alt, className = '', imgClassName = '', sizes = '100vw', priority = false }) {
   const [failed, setFailed] = useState(false);
 
   return (
     <div
-      className={`relative overflow-hidden bg-[#F6F1E4] ${className}`}
-      style={{ backgroundColor: '#F6F1E4' }}
+      className={`relative overflow-hidden bg-cream ${className}`}
+      style={{ backgroundColor: CREAM }}
     >
       <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
         <div className="relative h-20 w-20">
@@ -104,6 +158,8 @@ function Photo({ src, alt, className = '', imgClassName = '', sizes = '100vw', p
 export default function AboutPage({ images = IMAGES }) {
   return (
     <div className="w-full bg-white">
+      <style>{ABOUT_STYLES}</style>
+
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* 1 — Hero */}
         <section className="grid gap-8 pb-14 pt-10 sm:pb-16 sm:pt-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-center lg:gap-14 lg:pb-20">
@@ -150,22 +206,21 @@ export default function AboutPage({ images = IMAGES }) {
             />
 
             {/* Smaller overlapping frame — hidden on mobile to keep the hero tight. */}
-            <div
-              className="absolute -bottom-6 -left-6 hidden w-40 overflow-hidden rounded-2xl border-4 border-white shadow-[0_20px_40px_-28px_rgba(42,30,28,0.7)] sm:block lg:w-44"
-            >
-              <Photo src={images.heroSmall} alt="A dessert at Frosty Pearl's" className="aspect-square w-full" />
+            <div className="absolute -bottom-6 -left-6 hidden w-40 overflow-hidden rounded-2xl border-4 border-white shadow-[0_20px_40px_-28px_rgba(42,30,28,0.7)] sm:block lg:w-44">
+              <Photo
+                src={images.heroSmall}
+                alt="A dessert at Frosty Pearl's"
+                className="aspect-square w-full"
+              />
             </div>
-
-            <span
-              aria-hidden="true"
-              className="absolute -right-3 -top-3 hidden h-16 w-16 rounded-full lg:block"
-              style={{ backgroundColor: MINT }}
-            />
           </div>
         </section>
 
         {/* 2 — Brand story */}
-        <section className="border-t py-14 sm:py-16 lg:py-20" style={{ borderColor: HAIRLINE }}>
+        <RevealSection
+          className="border-t py-14 sm:py-16 lg:py-20"
+          style={{ borderColor: HAIRLINE }}
+        >
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-14">
             <div className="order-2 lg:order-1">
               <div className="relative">
@@ -207,10 +262,13 @@ export default function AboutPage({ images = IMAGES }) {
               </p>
             </div>
           </div>
-        </section>
+        </RevealSection>
 
         {/* 3 — What to look forward to */}
-        <section className="border-t py-14 sm:py-16 lg:py-20" style={{ borderColor: HAIRLINE }}>
+        <RevealSection
+          className="border-t py-14 sm:py-16 lg:py-20"
+          style={{ borderColor: HAIRLINE }}
+        >
           <div className="max-w-2xl">
             <p
               className="text-[11px] font-semibold uppercase tracking-[0.24em]"
@@ -257,10 +315,13 @@ export default function AboutPage({ images = IMAGES }) {
               </li>
             ))}
           </ul>
-        </section>
+        </RevealSection>
 
         {/* 4 — The place */}
-        <section className="border-t py-14 sm:py-16 lg:py-20" style={{ borderColor: HAIRLINE }}>
+        <RevealSection
+          className="border-t py-14 sm:py-16 lg:py-20"
+          style={{ borderColor: HAIRLINE }}
+        >
           <div className="grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-end lg:gap-12">
             <div>
               <p
@@ -308,32 +369,32 @@ export default function AboutPage({ images = IMAGES }) {
               />
             </div>
           </div>
-        </section>
+        </RevealSection>
       </div>
 
-      {/* 5 — Closing invitation */}
-      <section className="mt-4 w-full" style={{ backgroundColor: CREAM }}>
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-center lg:gap-12">
-            <div>
+      {/* 5 — Closing invitation (responsive card with photo on all screen sizes) */}
+      <RevealSection className="mx-auto max-w-6xl px-4 pb-14 pt-4 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20">
+        <div className="overflow-hidden rounded-3xl border border-pink-mist/40 bg-cream p-5 sm:p-8 lg:p-12">
+          <div className="grid items-center gap-7 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
+            <div className="order-2 lg:order-1">
+
               <h2
-                className="max-w-[20ch] font-serif text-[1.75rem] font-bold leading-[1.15] sm:text-4xl lg:text-[2.4rem]"
+                className="mt-4 max-w-[20ch] font-serif text-[1.75rem] font-bold leading-[1.12] sm:text-4xl lg:text-[2.5rem]"
                 style={{ color: COCOA }}
               >
                 Your Next Sweet Moment Starts Here
                 <span style={{ color: BERRY }}>.</span>
               </h2>
 
-              <p className="mt-4 max-w-[56ch] text-[15px] leading-[1.75]" style={{ color: COCOA_SOFT }}>
+              <p className="mt-3.5 max-w-[54ch] text-[15px] leading-[1.7]" style={{ color: COCOA_SOFT }}>
                 Whether you&rsquo;re craving a creamy scoop, a refreshing falooda or simply looking
                 for a cosy place to enjoy a treat, Frosty Pearl&rsquo;s is ready to welcome you.
               </p>
 
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                 <Link
                   to="/menu"
-                  className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full px-7 text-[15px] font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-                  style={{ backgroundColor: BERRY }}
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-pink-rich px-7 text-[15px] font-semibold text-white shadow-xs transition-all active:scale-95 hover:bg-pink-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-rich focus-visible:ring-offset-2"
                 >
                   Explore Our Menu
                   <svg
@@ -352,24 +413,25 @@ export default function AboutPage({ images = IMAGES }) {
 
                 <Link
                   to="/contact"
-                  className="inline-flex min-h-[50px] items-center justify-center rounded-full border bg-white px-7 text-[15px] font-semibold transition-colors hover:bg-[#FFF7E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9468F]"
-                  style={{ borderColor: '#E6D8C6', color: COCOA }}
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-full border-2 border-fresh-sky/50 bg-white px-7 text-[15px] font-semibold text-ink transition-all active:scale-95 hover:bg-soft-blue hover:text-sky-rich focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fresh-sky"
                 >
                   Find Us
                 </Link>
               </div>
             </div>
 
-            <div className="hidden lg:block">
-              <Photo
-                src={images.closing}
-                alt="A dessert at Frosty Pearl's"
-                className="aspect-[4/3] w-full rounded-3xl"
-              />
+            <div className="order-1 lg:order-2">
+              <div className="overflow-hidden rounded-2xl border-4 border-white bg-white shadow-md">
+                <Photo
+                  src={images.closing}
+                  alt="Frosty Pearl's storefront in the evening"
+                  className="aspect-[16/10] w-full sm:aspect-[4/3]"
+                />
+              </div>
             </div>
           </div>
         </div>
-      </section>
+      </RevealSection>
     </div>
   );
 }

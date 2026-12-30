@@ -1,5 +1,6 @@
-import { query, pool } from '../config/db.js';
+import { query, pool, withTransaction } from '../config/db.js';
 import { uploadImage, deleteImage } from './cloudinary.service.js';
+import { enqueueSnapshotOutboxEvent } from './outbox.service.js';
 import { isValidUUID } from '../utils/gallery.validation.js';
 
 function createHttpError(message, statusCode) {
@@ -135,6 +136,7 @@ export async function createGalleryImage(fields, imageFile) {
       ]
     );
 
+    await enqueueSnapshotOutboxEvent(client, 'gallery:create');
     await client.query('COMMIT');
     return rows[0];
   } catch (err) {
@@ -211,6 +213,7 @@ export async function updateGalleryImage(id, fields, imageFile) {
       throw createHttpError('Gallery image not found.', 404);
     }
 
+    await enqueueSnapshotOutboxEvent(client, 'gallery:update');
     await client.query('COMMIT');
 
     if (imageFile && existing.cloudinary_public_id) {
@@ -238,16 +241,18 @@ export async function updateGalleryImage(id, fields, imageFile) {
 export async function softDeleteGalleryImage(id) {
   if (!isValidUUID(id)) throw createHttpError('Invalid gallery image ID.', 400);
 
-  const { rows } = await query(
-    `DELETE FROM gallery_images
-     WHERE id = $1
-     RETURNING id, title, cloudinary_public_id;`,
-    [id]
-  );
+  const deleted = await withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `DELETE FROM gallery_images
+       WHERE id = $1
+       RETURNING id, title, cloudinary_public_id;`,
+      [id]
+    );
+    if (rows.length === 0) throw createHttpError('Gallery image not found.', 404);
+    await enqueueSnapshotOutboxEvent(client, 'gallery:delete');
+    return rows[0];
+  });
 
-  if (rows.length === 0) throw createHttpError('Gallery image not found.', 404);
-
-  const deleted = rows[0];
   if (deleted.cloudinary_public_id) {
     await deleteImage(deleted.cloudinary_public_id).catch((e) =>
       console.error('[CLOUDINARY] Failed to delete gallery image:', e.message)

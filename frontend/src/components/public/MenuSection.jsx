@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { productsApi } from '../../services/api';
+import { productsApi, settingsApi } from '../../services/api';
+import { getCachedSnapshotSync } from '../../services/snapshotService';
 import { getOptimizedCloudinaryImageUrl } from '../../utils/cloudinaryImageUrl';
 
-/** Card background tints, cycled so neighbouring cards read as a set. */
-const TILE_TINTS = ['bg-honey', 'bg-blush', 'bg-frost-soft', 'bg-cream-deep'];
+/** Card background tints, cycled across Soft Pink, Soft Blue, Vanilla Cream, and Pink Wash. */
+const TILE_TINTS = ['bg-soft-pink', 'bg-soft-blue', 'bg-cream', 'bg-pink-wash'];
 const MAX_MENU_HIGHLIGHTS = 12;
 
 const STATIC_MENU_PRODUCTS = [
@@ -188,13 +189,13 @@ function MenuSkeletonCard() {
   );
 }
 
-function ProductCard({ product, index, showView = true }) {
+function ProductCard({ product, index, showView = true, showPrices = true }) {
   const name = typeof product?.name === 'string' ? product.name.trim() : '';
   const slug = typeof product?.slug === 'string' ? product.slug.trim() : '';
   const description = typeof product?.description === 'string' ? product.description.trim() : '';
   const category = typeof product?.category_name === 'string' ? product.category_name.trim() : '';
   const image = resolveImage(product);
-  const price = formatPrice(product);
+  const price = showPrices ? formatPrice(product) : '';
   const badge = resolveBadge(product);
   const tint = TILE_TINTS[index % TILE_TINTS.length];
 
@@ -205,7 +206,7 @@ function ProductCard({ product, index, showView = true }) {
           <span
             className={[
               'absolute left-3 top-3 z-10 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em]',
-              badge.tone === 'berry' ? 'bg-berry text-white' : 'bg-ink text-honey',
+              badge.tone === 'berry' ? 'bg-pink-rich text-white' : 'bg-fresh-sky text-ink',
             ].join(' ')}
           >
             {badge.label}
@@ -233,13 +234,13 @@ function ProductCard({ product, index, showView = true }) {
         )}
 
         {name && (
-          <h3 className="font-serif text-lg font-bold leading-snug text-ink [overflow-wrap:anywhere] sm:text-xl">
+          <h3 className="font-serif text-lg font-bold leading-snug text-ink sm:text-xl">
             {name}
           </h3>
         )}
 
         {description && (
-          <p className="line-clamp-2 text-[13.5px] leading-relaxed text-ink-soft [overflow-wrap:anywhere]">
+          <p className="line-clamp-2 text-[13.5px] leading-relaxed text-ink-soft">
             {description}
           </p>
         )}
@@ -274,7 +275,7 @@ function ProductCard({ product, index, showView = true }) {
   );
 
   const shell =
-    'group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_18px_40px_-28px_rgba(31,41,55,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-berry focus-visible:ring-offset-2 focus-visible:ring-offset-white';
+    'group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition duration-300 active:scale-95 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_18px_40px_-28px_rgba(31,41,55,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-berry focus-visible:ring-offset-2 focus-visible:ring-offset-white';
 
   return slug ? (
     <Link to={`/menu/${slug}`} className={shell}>
@@ -289,11 +290,16 @@ export default function MenuSection({ className = '' }) {
   const [products, setProducts] = useState(() =>
     getMenuHighlights(productsApi.getCachedList({ page: 1, limit: 100, available: true }))
   );
+  const [showPrices, setShowPrices] = useState(
+    () => getCachedSnapshotSync()?.settings?.show_prices ?? true
+  );
   const [isLoading, setIsLoading] = useState(() => products.length === 0);
   const [canScroll, setCanScroll] = useState(false);
+  const [activeDomIndex, setActiveDomIndex] = useState(1);
   const hasCachedProducts = useRef(products.length > 0);
   const trackRef = useRef(null);
   const settleTimerRef = useRef(null);
+  const isNormalizingRef = useRef(false);
   const headingId = useId();
   const trackId = useId();
 
@@ -314,8 +320,15 @@ export default function MenuSection({ className = '' }) {
       requestPending = true;
 
       try {
-        const response = await productsApi.list({ page: 1, limit: 100, available: true });
+        const [response, settingsRes] = await Promise.all([
+          productsApi.list({ page: 1, limit: 100, available: true }),
+          settingsApi.getPublic().catch(() => null),
+        ]);
         if (cancelled) return;
+
+        if (typeof settingsRes?.data?.show_prices === 'boolean') {
+          setShowPrices(settingsRes.data.show_prices);
+        }
 
         const availableProducts = getMenuHighlights(response);
         lastRequestFailed = false;
@@ -369,10 +382,11 @@ export default function MenuSection({ className = '' }) {
 
     const trackRect = track.getBoundingClientRect();
     const cardRect = card.getBoundingClientRect();
-    const centered = window.matchMedia('(max-width: 767px)').matches;
-    const alignmentOffset = centered ? (track.clientWidth - cardRect.width) / 2 : 0;
+    const alignmentOffset = (track.clientWidth - cardRect.width) / 2;
     const left = track.scrollLeft + cardRect.left - trackRect.left - alignmentOffset;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    setActiveDomIndex(index);
 
     if (behavior === 'instant' || reduceMotion) {
       const previousScrollBehavior = track.style.scrollBehavior;
@@ -392,18 +406,13 @@ export default function MenuSection({ className = '' }) {
     if (!track) return 0;
 
     const trackRect = track.getBoundingClientRect();
-    const centered = window.matchMedia('(max-width: 767px)').matches;
-    const trackPosition = centered
-      ? trackRect.left + trackRect.width / 2
-      : trackRect.left;
+    const trackPosition = trackRect.left + trackRect.width / 2;
     let closest = 0;
     let smallest = Infinity;
 
     Array.from(track.children).forEach((child, i) => {
       const childRect = child.getBoundingClientRect();
-      const childPosition = centered
-        ? childRect.left + childRect.width / 2
-        : childRect.left;
+      const childPosition = childRect.left + childRect.width / 2;
       const distance = Math.abs(childPosition - trackPosition);
       if (distance < smallest) {
         smallest = distance;
@@ -430,14 +439,23 @@ export default function MenuSection({ className = '' }) {
   const normalizeLoopEdge = useCallback(() => {
     if (count < 2) return;
     const closest = closestDomIndex();
-    if (closest === 0) scrollToDomIndex(count, 'instant');
-    else if (closest === count + 1) scrollToDomIndex(1, 'instant');
+    if (closest === 0 || closest === count + 1) {
+      isNormalizingRef.current = true;
+      const target = closest === 0 ? count : 1;
+      scrollToDomIndex(target, 'instant');
+      window.requestAnimationFrame(() => {
+        isNormalizingRef.current = false;
+      });
+    }
   }, [count, closestDomIndex, scrollToDomIndex]);
 
   const handleTrackScroll = useCallback(() => {
+    if (isNormalizingRef.current) return;
+    const closest = closestDomIndex();
+    setActiveDomIndex((prev) => (prev === closest ? prev : closest));
     window.clearTimeout(settleTimerRef.current);
-    settleTimerRef.current = window.setTimeout(normalizeLoopEdge, 140);
-  }, [normalizeLoopEdge]);
+    settleTimerRef.current = window.setTimeout(normalizeLoopEdge, 160);
+  }, [closestDomIndex, normalizeLoopEdge]);
 
   useEffect(() => {
     if (count < 2) return undefined;
@@ -471,7 +489,7 @@ export default function MenuSection({ className = '' }) {
 
       <div className="fp-menu-block w-full">
         <div className="text-center">
-          <p className="flex items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-berry">
+          <p className="inline-flex items-center justify-center gap-2 rounded-full bg-soft-pink px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-pink-rich">
             On the menu
           </p>
 
@@ -479,12 +497,12 @@ export default function MenuSection({ className = '' }) {
             id={headingId}
             className="mt-3 font-serif text-2xl font-bold leading-tight tracking-[-0.01em] text-ink sm:text-3xl lg:text-4xl"
           >
-            Fresh from the counter
+            Fresh from the <span className="text-sky-rich">counter</span>
           </h2>
 
           <span
             aria-hidden="true"
-            className="mx-auto mt-4 block h-1 w-16 rounded-full bg-honey"
+            className="mx-auto mt-4 block h-1.5 w-16 rounded-full bg-pink-mist"
           />
           {isLoading && (
             <p role="status" className="mt-4 text-sm text-ink-soft">
@@ -516,7 +534,7 @@ export default function MenuSection({ className = '' }) {
             }}
             onScroll={handleTrackScroll}
             className={[
-              'fp-menu-track flex w-full snap-x snap-mandatory gap-4 overflow-x-auto rounded-lg px-[12vw] pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-berry focus-visible:ring-offset-4 focus-visible:ring-offset-white md:gap-6 md:px-[3vw]',
+              'fp-menu-track flex w-full snap-x snap-mandatory items-center gap-4 overflow-x-auto rounded-lg px-[14vw] py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-berry focus-visible:ring-offset-4 focus-visible:ring-offset-white md:gap-6 md:px-12 lg:px-16',
               count === 1 ? 'justify-center' : '',
             ].join(' ')}
           >
@@ -525,32 +543,45 @@ export default function MenuSection({ className = '' }) {
                   <li
                     key={`menu-skeleton-${index}`}
                     aria-hidden="true"
-                    className="w-[72vw] shrink-0 snap-center md:w-[44%] md:snap-start lg:w-[27%]"
+                    className="w-[72vw] shrink-0 snap-center md:w-[290px] lg:w-[310px]"
                   >
                     <MenuSkeletonCard />
                   </li>
                 ))
-              : carouselItems.map(({ product, index, clone }) => (
-              <li
-                key={
-                  clone
-                    ? `${clone}-${product?.id ?? product?.slug ?? index}`
-                    : product?.id ?? `${product?.slug ?? 'product'}-${index}`
-                }
-                role="group"
-                aria-roledescription="slide"
-                aria-label={clone ? undefined : `${index + 1} of ${count}`}
-                aria-hidden={clone ? 'true' : undefined}
-                inert={Boolean(clone)}
-                className="w-[72vw] shrink-0 snap-center md:w-[44%] md:snap-start lg:w-[27%]"
-              >
-                <ProductCard
-                  product={product}
-                  index={index}
-                  showView={!product?.isStaticFallback}
-                />
-              </li>
-                ))}
+              : carouselItems.map(({ product, index, clone }, domIndex) => {
+                  const distance = count === 1 ? 0 : Math.abs(domIndex - activeDomIndex);
+                  const depthClass =
+                    distance === 0
+                      ? 'z-10 scale-100 opacity-100 shadow-[0_18px_40px_-24px_rgba(48,42,53,0.35)]'
+                      : distance === 1
+                        ? 'scale-[0.88] opacity-65 max-md:blur-[2px] md:scale-100 md:opacity-100'
+                        : 'scale-[0.86] opacity-55 max-md:blur-[2.5px] md:scale-100 md:opacity-90';
+
+                  return (
+                    <li
+                      key={
+                        clone
+                          ? `${clone}-${product?.id ?? product?.slug ?? index}`
+                          : product?.id ?? `${product?.slug ?? 'product'}-${index}`
+                      }
+                      role="group"
+                      aria-roledescription="slide"
+                      aria-label={clone ? undefined : `${index + 1} of ${count}`}
+                      aria-hidden={clone ? 'true' : undefined}
+                      className={[
+                        'w-[72vw] shrink-0 snap-center rounded-2xl transition-all duration-300 ease-out md:w-[290px] lg:w-[310px]',
+                        depthClass,
+                      ].join(' ')}
+                    >
+                      <ProductCard
+                        product={product}
+                        index={index}
+                        showView={!product?.isStaticFallback}
+                        showPrices={showPrices}
+                      />
+                    </li>
+                  );
+                })}
           </ul>
 
           {canScroll && count > 1 && (
@@ -603,7 +634,7 @@ export default function MenuSection({ className = '' }) {
         <div className="mt-8 flex justify-center">
           <Link
             to="/menu"
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-berry px-6 text-[15px] font-semibold text-white shadow-sm transition-colors hover:bg-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-pink-mist px-7 text-[15px] font-semibold text-ink shadow-sm transition-colors hover:bg-pink-rich hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-rich focus-visible:ring-offset-2 focus-visible:ring-offset-white"
           >
             View full menu
             <svg

@@ -199,7 +199,7 @@ export default function AnnouncementsPage() {
 
         try {
             await announcementsApi.remove(pending.record.id);
-            setToast({ type: 'success', message: 'Announcement removed from the website.' });
+            setToast({ type: 'success', message: 'Announcement permanently deleted.' });
             setPending(null);
             await loadAnnouncements();
         } catch (err) {

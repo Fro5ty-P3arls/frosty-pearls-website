@@ -3,92 +3,114 @@ import { Link } from 'react-router-dom';
 import falooda from '../../assets/Falooda.png';
 import brownieReal from '../../assets/brownieReal.png';
 import scoop from '../../assets/scoop.png';
-import caramel from '../../assets/caramel.png';
-import chocolate from '../../assets/Chocolate.png';
 import strawberry from '../../assets/Strawberry.png';
-import kulfi from '../../assets/Kulfi.png';
+import chocolate from '../../assets/Chocolate.png';
 import brownieArt from '../../assets/Brownie.png';
+import caramel from '../../assets/caramel.png';
+import singleAlmond from '../../assets/single_almond.png';
+import kulfi from '../../assets/Kulfi.png';
 import mintLeaf from '../../assets/pngtree-fresh-mint-leaf-png-image_4054162-removebg-preview.png';
 
 const AUTOPLAY_MS = 10000;
-const TRANSITION_MS = 1100;
+const TRANSITION_MS = 950;
 
-/* Warm vanilla surface and chocolate shades, scoped to this hero only. */
-const VANILLA = '#f9ecdc';
-const COCOA = '#3f2419';
-const COCOA_SOFT = '#5b3a2a';
-const COCOA_MUTED = '#7a4a33';
-
-/* Fresh mint surface for the scoop slide, plus a deeper berry that stays
-   readable on it. Scoped to the hero; the global theme is untouched. */
-const MINT = '#74d7c1';
-const BERRY_DEEP = '#8f2543';
 const HeroSlideContext = createContext(false);
 
-/**
- * Hero-only styles. Kept inside the component so no other page inherits them,
- * and everything animates opacity/transform only so the layout never shifts.
- */
 const HERO_STYLES = `
-@keyframes fp-hero-float {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50%      { transform: translate3d(0, -10px, 0); }
-}
-
 .fp-hero {
-  background-color: #ffc94a;
-  transition: background-color 0.9s ease;
+  transition: background-color 0.9s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.fp-hero[data-slide="1"] { background-color: ${VANILLA}; }
-.fp-hero[data-slide="2"] { background-color: ${MINT}; }
 
-/* Every slide shares one grid cell, so the hero is always as tall as the
-   tallest slide and the page never jumps between them. */
+/* Tactile fine-grain studio backdrop */
+.fp-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.28;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+.fp-display {
+  font-family: 'Squada One', 'Anton', Impact, sans-serif;
+  letter-spacing: -0.015em;
+}
+
 .fp-hero-slide {
   grid-area: 1 / 1;
-  transition: opacity 0.85s ease, transform 0.95s cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition: opacity 0.7s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.fp-hero-slide[data-state="active"] {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-}
-.fp-hero-slide[data-state="idle"] {
-  opacity: 0;
-  transform: translate3d(0, 72px, 0);
-  pointer-events: none;
-}
-.fp-hero-slide[data-state="leaving"] {
-  opacity: 0;
-  transform: translate3d(0, -72px, 0);
-  pointer-events: none;
-}
+.fp-hero-slide[data-state="active"]  { opacity: 1; transform: translate3d(0, 0, 0); z-index: 2; }
+.fp-hero-slide[data-state="idle"]    { opacity: 0; transform: translate3d(0, 32px, 0); pointer-events: none; z-index: 1; }
+.fp-hero-slide[data-state="leaving"] { opacity: 0; transform: translate3d(0, -28px, 0); pointer-events: none; z-index: 1; }
 
-/* Staggered children: out fast from the top, in slower from below. */
-.fp-el { transition: opacity 0.7s ease, transform 0.8s cubic-bezier(0.22, 0.61, 0.36, 1); }
-.fp-hero-slide[data-state="idle"] .fp-el {
+/* Masked editorial text entrance */
+.fp-reveal {
+  overflow: hidden;
+}
+.fp-reveal-inner {
+  transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.6s ease;
+}
+.fp-hero-slide[data-state="idle"] .fp-reveal-inner {
+  transform: translate3d(0, 108%, 0);
   opacity: 0;
-  transform: translate3d(0, 30px, 0);
   transition-delay: 0s;
 }
-.fp-hero-slide[data-state="leaving"] .fp-el {
+.fp-hero-slide[data-state="leaving"] .fp-reveal-inner {
+  transform: translate3d(0, -108%, 0);
   opacity: 0;
-  transform: translate3d(0, -24px, 0);
-  transition-delay: calc(var(--i, 0) * 45ms);
+  transition-delay: calc(var(--i, 0) * 30ms);
 }
-.fp-hero-slide[data-state="active"] .fp-el {
-  opacity: 1;
+.fp-hero-slide[data-state="active"] .fp-reveal-inner {
   transform: translate3d(0, 0, 0);
-  transition-delay: calc(var(--i, 0) * 80ms + 140ms);
+  opacity: 1;
+  transition-delay: calc(var(--i, 0) * 85ms + 80ms);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .fp-float { animation: fp-hero-float 7s ease-in-out infinite; }
-  .fp-float--slow { animation-duration: 9.5s; animation-delay: -2.5s; }
+/* Main subject & garnish choreography */
+.fp-stage-item {
+  transition: opacity 0.75s ease, transform 1.05s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fp-hero-slide[data-state="idle"] .fp-stage-item {
+  opacity: 0;
+  transform: translate3d(0, 42px, 0) scale(0.94);
+  transition-delay: 0s;
+}
+.fp-hero-slide[data-state="leaving"] .fp-stage-item {
+  opacity: 0;
+  transform: translate3d(0, -24px, 0) scale(1.03);
+  transition-delay: 0s;
+}
+.fp-hero-slide[data-state="active"] .fp-stage-item {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition-delay: 140ms;
+}
+
+/* Subtle ambient breathing */
+@keyframes fp-drift-slow {
+  0%   { transform: translate3d(0, 0, 0) rotate(var(--r, 0deg)); }
+  100% { transform: translate3d(0, -10px, 0) rotate(calc(var(--r, 0deg) + 2deg)); }
+}
+@keyframes fp-progress-fill {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+.fp-drift-a { animation: fp-drift-slow 6s ease-in-out infinite alternate; }
+.fp-drift-b { animation: fp-drift-slow 7.2s ease-in-out 0.8s infinite alternate; }
+
+.fp-progress-bar {
+  transform-origin: left center;
+  animation: fp-progress-fill ${AUTOPLAY_MS}ms linear forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fp-hero, .fp-hero-slide, .fp-el { transition: none !important; }
-  .fp-float { animation: none !important; }
+  .fp-hero, .fp-hero-slide, .fp-reveal-inner, .fp-stage-item { transition: none !important; }
+  .fp-drift-a, .fp-drift-b, .fp-progress-bar { animation: none !important; }
 }
 `;
 
@@ -109,481 +131,259 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
-/** Staggered wrapper: keeps the animation index off the markup. */
-function El({ i, className = '', children }) {
-  return (
-    <div className={`fp-el ${className}`} style={{ '--i': i }}>
-      {children}
-    </div>
-  );
-}
-
-/** Decorative cutout: static wrapper, optional rotation, optional float. */
-function Deco({ i, className = '', rotate = '', float = 'fp-float', size, src, extraClass = '' }) {
-  const shouldLoadImage = useContext(HeroSlideContext);
-
-  return (
-    <El i={i} className={`absolute ${className}`}>
-      <div className={rotate}>
-        <div className={float}>
-          <img
-            src={shouldLoadImage ? src : undefined}
-            alt=""
-            loading={shouldLoadImage ? 'eager' : 'lazy'}
-            decoding="async"
-            className={`${size} w-auto opacity-90 ${extraClass}`}
-          />
-        </div>
-      </div>
-    </El>
-  );
-}
-
-/** Hand-drawn style outline sticker: a cone, drawn in cream with a soft ink line. */
-function ConeSticker({ className = '' }) {
-  return (
-    <svg viewBox="0 0 48 64" aria-hidden="true" className={className} fill="none">
-      <circle cx="17" cy="17" r="11" fill="#fffaf0" stroke="#1f2937" strokeOpacity="0.5" strokeWidth="1.6" />
-      <circle cx="33" cy="19" r="9" fill="#fffaf0" stroke="#1f2937" strokeOpacity="0.5" strokeWidth="1.6" />
-      <path
-        d="M7 27 L24 61 L41 27 Z"
-        fill="#fffaf0"
-        stroke="#1f2937"
-        strokeOpacity="0.5"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path d="M13 38 L33 34 M17 47 L30 44" stroke="#1f2937" strokeOpacity="0.22" strokeWidth="1.2" />
-    </svg>
-  );
-}
-
-/** Hand-drawn style outline sticker: a popsicle. */
-function PopsicleSticker({ className = '' }) {
-  return (
-    <svg viewBox="0 0 40 64" aria-hidden="true" className={className} fill="none">
-      <rect
-        x="7"
-        y="3"
-        width="26"
-        height="42"
-        rx="13"
-        fill="#fffaf0"
-        stroke="#1f2937"
-        strokeOpacity="0.5"
-        strokeWidth="1.6"
-      />
-      <rect
-        x="16"
-        y="44"
-        width="8"
-        height="16"
-        rx="4"
-        fill="#fffaf0"
-        stroke="#1f2937"
-        strokeOpacity="0.5"
-        strokeWidth="1.6"
-      />
-      <path d="M14 16c2-4 10-4 12 0" stroke="#1f2937" strokeOpacity="0.25" strokeWidth="1.2" />
-    </svg>
-  );
-}
-
-function FaloodaSlide() {
-  const shouldLoadImage = useContext(HeroSlideContext);
-
-  return (
-    <div className="relative mx-auto flex h-full max-w-6xl flex-col px-4 pt-10 sm:px-6 sm:pt-14 lg:px-8 lg:pt-16">
-      {/* Soft glow behind the product, so the cutout sits on light instead of flat yellow. */}
-      <El i={0} className="pointer-events-none absolute left-[10%] right-[10%] top-[34%] h-[62%] rounded-[50%] bg-white/30 blur-3xl sm:left-[22%] sm:right-[22%]" />
-
-      {/* Far-edge mint leaves, aligned to the hero itself rather than the product. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
-        <Deco i={8} className="left-[4%] top-[26%]" rotate="-rotate-12" size="h-14" src={mintLeaf} />
-        <Deco
-          i={9}
-          className="right-[5%] top-[16%]"
-          rotate="rotate-[18deg]"
-          float="fp-float fp-float--slow"
-          size="h-12"
-          src={mintLeaf}
-        />
-      </div>
-
-      <div className="relative z-20 text-center">
-        <El i={1}>
-          <p className="font-serif text-sm italic tracking-[0.08em] text-ink/70 sm:text-base">
-            Cool, creamy, layered
-          </p>
-        </El>
-
-        <El i={2}>
-          <h1
-            id="hero-heading"
-            className="mx-auto mt-2 max-w-4xl font-serif text-[2.1rem] font-bold leading-[1.06] tracking-[-0.015em] text-ink sm:mt-3 sm:text-5xl lg:text-7xl"
-          >
-            Falooda,
-            <span className="block text-berry">one layer at a time</span>
-          </h1>
-        </El>
-
-        <El i={3}>
-          <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-ink/80 sm:mt-5 sm:text-base">
-            Rose, silky vermicelli, basil seeds and a scoop of ice cream — assembled tall in a
-            glass.
-          </p>
-        </El>
-
-        <El i={4} className="mt-6 flex justify-center sm:mt-7">
-          <Link
-            to="/menu"
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-berry px-6 text-[15px] font-semibold text-white shadow-sm transition-colors hover:bg-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-honey"
-          >
-            Explore the menu
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </Link>
-        </El>
-      </div>
-
-      {/* Product + surrounding illustrations */}
-      <div className="relative my-auto flex justify-center pt-8 sm:pt-4">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
-          <Deco
-            i={6}
-            className="bottom-[16%] left-[2%] sm:left-[7%]"
-            rotate="-rotate-[14deg]"
-            float="fp-float fp-float--slow"
-            size="h-12 sm:h-16 lg:h-24"
-            src={strawberry}
-          />
-          <Deco
-            i={7}
-            className="right-[3%] top-[12%] sm:right-[9%]"
-            rotate="rotate-[12deg]"
-            size="h-10 sm:h-14 lg:h-16"
-            src={strawberry}
-          />
-          <Deco
-            i={8}
-            className="left-[8%] top-[8%] sm:left-[16%]"
-            rotate="-rotate-6"
-            size="h-8 sm:h-10 lg:h-14"
-            src={mintLeaf}
-          />
-          <Deco
-            i={8}
-            className="right-[10%] bottom-[22%] sm:right-[18%]"
-            rotate="rotate-[10deg]"
-            float="fp-float fp-float--slow"
-            size="h-14"
-            src={kulfi}
-            extraClass="hidden sm:block"
-          />
-          <Deco
-            i={9}
-            className="left-[16%] bottom-[6%]"
-            rotate="-rotate-[8deg]"
-            size="h-12"
-            src={brownieArt}
-            extraClass="hidden lg:block"
-          />
-        </div>
-
-        <El i={5} className="relative z-10 flex w-full justify-center">
-          <img
-            src={shouldLoadImage ? falooda : undefined}
-            alt="Falooda served in a tall glass"
-            width="393"
-            height="635"
-            loading={shouldLoadImage ? 'eager' : 'lazy'}
-            fetchPriority={shouldLoadImage ? 'high' : 'low'}
-            decoding="async"
-            className="h-auto w-[68%] max-w-[300px] object-contain sm:h-[360px] sm:w-auto sm:max-w-full lg:h-[460px]"
-          />
-        </El>
-      </div>
-    </div>
-  );
-}
-
-function BrownieSlide() {
-  const shouldLoadImage = useContext(HeroSlideContext);
-
-  return (
-    <div className="relative mx-auto flex h-full max-w-6xl flex-col px-4 pt-10 sm:px-6 sm:pt-14 lg:px-8 lg:pt-16">
-      <div className="relative z-20 text-center">
-        <El i={1}>
-          <p
-            className="font-serif text-sm italic tracking-[0.08em] sm:text-base"
-            style={{ color: COCOA_MUTED }}
-          >
-            Creamy perfection
-          </p>
-        </El>
-
-        <El i={2}>
-          <h2
-            className="mx-auto mt-2 max-w-4xl font-serif text-[2.1rem] font-bold leading-[1.06] tracking-[-0.015em] sm:mt-3 sm:text-5xl lg:text-7xl"
-            style={{ color: COCOA }}
-          >
-            Brownie
-            <span className="block text-berry">bliss</span>
-          </h2>
-        </El>
-
-        <El i={3}>
-          <p
-            className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed sm:mt-5 sm:text-base"
-            style={{ color: COCOA_SOFT }}
-          >
-            Fudgy brownie, cold vanilla cream and a little chocolate — rich, simple, gone fast.
-          </p>
-        </El>
-
-        <El i={4} className="mt-6 flex justify-center sm:mt-7">
-          <Link
-            to="/menu"
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-berry px-6 text-[15px] font-semibold text-white shadow-sm transition-colors hover:bg-[#3f2419] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3f2419] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f9ecdc]"
-          >
-            Explore the menu
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </Link>
-        </El>
-      </div>
-
-      <div className="relative my-auto flex justify-center pt-8 sm:pt-4">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
-          {/* Original decorative chips, drawn in CSS. */}
-          <El i={7} className="absolute left-[12%] top-[26%] sm:left-[20%]">
-            <div className="h-6 w-6 rotate-12 rounded-md bg-[#5a3627] sm:h-8 sm:w-8" />
-          </El>
-          <El i={8} className="absolute left-[20%] bottom-[26%] sm:left-[28%]">
-            <div className="h-4 w-4 -rotate-12 rounded-sm bg-[#7a4a33] sm:h-6 sm:w-6" />
-          </El>
-          <El i={9} className="absolute right-[14%] bottom-[18%] sm:right-[24%]">
-            <div className="h-5 w-5 rotate-45 rounded-sm bg-[#8a5a3f] sm:h-7 sm:w-7" />
-          </El>
-
-          <Deco
-            i={6}
-            className="bottom-[14%] left-[3%] sm:left-[8%]"
-            rotate="-rotate-[14deg]"
-            float="fp-float fp-float--slow"
-            size="h-11 sm:h-16 lg:h-20"
-            src={strawberry}
-          />
-          <Deco
-            i={7}
-            className="right-[4%] top-[10%] sm:right-[10%]"
-            rotate="rotate-[12deg]"
-            size="h-10 sm:h-14"
-            src={chocolate}
-          />
-          <Deco
-            i={8}
-            className="left-[6%] top-[4%] sm:left-[14%]"
-            rotate="-rotate-6"
-            size="h-8 sm:h-10 lg:h-12"
-            src={mintLeaf}
-          />
-          <Deco
-            i={9}
-            className="right-[8%] bottom-[8%] sm:right-[16%]"
-            rotate="rotate-[16deg]"
-            float="fp-float fp-float--slow"
-            size="h-12 sm:h-16"
-            src={brownieArt}
-            extraClass="hidden sm:block"
-          />
-        </div>
-
-        <El i={5} className="relative z-10 inline-flex justify-center">
-          <img
-            src={shouldLoadImage ? brownieReal : undefined}
-            alt="Brownie served with vanilla cream"
-            width="1078"
-            height="976"
-            loading={shouldLoadImage ? 'eager' : 'lazy'}
-            fetchPriority={shouldLoadImage ? 'high' : 'low'}
-            decoding="async"
-            className="relative h-auto w-[62vw] max-w-[290px] object-contain sm:h-[340px] sm:w-auto sm:max-w-full lg:h-[430px]"
-          />
-        </El>
-      </div>
-    </div>
-  );
-}
-
-function ScoopSlide() {
-  const shouldLoadImage = useContext(HeroSlideContext);
-
-  return (
-    <div className="relative mx-auto flex h-full max-w-6xl flex-col px-4 pt-10 sm:px-6 sm:pt-14 lg:px-8 lg:pt-16">
-      {/* Soft light pools at the top edge, echoing the reference's blurred blobs. */}
-      <El
-        i={0}
-        className="pointer-events-none absolute -top-12 left-[4%] h-32 w-32 rounded-full bg-white/25 blur-2xl sm:h-44 sm:w-44"
-      />
-      <El
-        i={0}
-        className="pointer-events-none absolute -top-16 right-[6%] h-36 w-36 rounded-full bg-white/20 blur-3xl sm:h-52 sm:w-52"
-      />
-
-      <div className="relative z-20 text-center">
-        <El i={1}>
-          <p className="font-serif text-sm italic tracking-[0.08em] text-ink/75 sm:text-base">
-            Enjoy ice cream galore
-          </p>
-        </El>
-
-        <El i={2}>
-          <h2 className="mx-auto mt-2 max-w-4xl font-serif text-[2.1rem] font-bold leading-[1.06] tracking-[-0.015em] text-ink sm:mt-3 sm:text-5xl lg:text-7xl">
-            Almond
-            <span className="block" style={{ color: BERRY_DEEP }}>
-              caramel bliss
-            </span>
-          </h2>
-        </El>
-
-        <El i={3}>
-          <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-ink/80 sm:mt-5 sm:text-base">
-            Three almond-studded scoops under a slow caramel drizzle — cold, nutty, unmistakably
-            ours.
-          </p>
-        </El>
-
-        <El i={4} className="mt-6 flex justify-center sm:mt-7">
-          <Link
-            to="/menu"
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-berry px-6 text-[15px] font-semibold text-white shadow-sm transition-colors hover:bg-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-[#74d7c1]"
-          >
-            Explore the menu
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </Link>
-        </El>
-      </div>
-
-      <div className="relative my-auto flex justify-center pt-8 sm:pt-4">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
-          {/* Thin outline ring behind the product. */}
-          <El i={0} className="absolute inset-x-[16%] top-[4%] bottom-[10%] sm:inset-x-[28%]">
-            <div className="h-full w-full rounded-full border-2 border-[#0a5f6e]/25" />
-          </El>
-
-          <Deco
-            i={6}
-            className="bottom-[18%] left-[2%] sm:left-[8%]"
-            rotate="-rotate-[12deg]"
-            float="fp-float fp-float--slow"
-            size="h-10 sm:h-14 lg:h-16"
-            src={caramel}
-          />
-          <Deco
-            i={7}
-            className="right-[3%] top-[16%] sm:right-[10%]"
-            rotate="rotate-[14deg]"
-            size="h-9 sm:h-12 lg:h-14"
-            src={caramel}
-          />
-          <Deco
-            i={8}
-            className="left-[6%] top-[6%] sm:left-[15%]"
-            rotate="-rotate-6"
-            size="h-7 sm:h-10 lg:h-12"
-            src={mintLeaf}
-          />
-          <Deco
-            i={8}
-            className="right-[6%] bottom-[14%] sm:right-[16%]"
-            rotate="rotate-[16deg]"
-            float="fp-float fp-float--slow"
-            size="h-8 sm:h-10 lg:h-12"
-            src={mintLeaf}
-            extraClass="hidden sm:block"
-          />
-
-          {/* Outline stickers, drawn in the component — no extra assets. */}
-          <El i={9} className="absolute bottom-[10%] left-[12%] hidden sm:block lg:left-[18%]">
-            <div className="-rotate-[10deg]">
-              <div className="fp-float">
-                <ConeSticker className="h-14 w-auto opacity-95 lg:h-16" />
-              </div>
-            </div>
-          </El>
-          <El i={9} className="absolute right-[12%] top-[24%] hidden sm:block lg:right-[18%]">
-            <div className="rotate-[12deg]">
-              <div className="fp-float fp-float--slow">
-                <PopsicleSticker className="h-14 w-auto opacity-95 lg:h-16" />
-              </div>
-            </div>
-          </El>
-        </div>
-
-        <El i={5} className="relative z-10 flex w-full justify-center">
-          <img
-            src={shouldLoadImage ? scoop : undefined}
-            alt="Three scoops of ice cream with almonds and caramel drizzle"
-            width="942"
-            height="1136"
-            loading={shouldLoadImage ? 'eager' : 'lazy'}
-            fetchPriority={shouldLoadImage ? 'high' : 'low'}
-            decoding="async"
-            className="h-auto w-[64vw] max-w-[300px] object-contain sm:h-[350px] sm:w-auto sm:max-w-full lg:h-[440px]"
-          />
-        </El>
-      </div>
-    </div>
-  );
-}
-
 const SLIDES = [
-  { id: 'falooda', label: 'Falooda', node: <FaloodaSlide /> },
-  { id: 'brownie', label: 'Brownie bliss', node: <BrownieSlide /> },
-  { id: 'scoop', label: 'Almond caramel scoops', node: <ScoopSlide /> },
+  {
+    id: 'falooda',
+    label: 'Falooda',
+    watermark: 'FALOODA',
+    priceTag: '₹120',
+    tagLabel: 'Signature Pour',
+    eyebrow: 'Chilled Tall · Layered Fresh',
+    titleTop: 'ROYAL ROSE',
+    titleBottom: 'FALOODA',
+    copy: 'Chilled rose milk, silky vermicelli, soaked basil seeds, and a rich scoop on top — layered fresh to order.',
+    image: falooda,
+    alt: 'Falooda served in a tall glass',
+    width: 393,
+    height: 635,
+    heroBg: '#FBEBF2',
+    spotlight: 'radial-gradient(circle at 68% 48%, rgba(255,255,255,0.92) 0%, rgba(246,204,224,0.45) 45%, rgba(251,235,242,0) 72%)',
+    archBg: 'linear-gradient(170deg, #F5CFE0 0%, #FFFFFF 100%)',
+    accent: '#B84C7D',
+    accentSoft: '#DF97B8',
+    decoLeft: strawberry,
+    decoRight: mintLeaf,
+    decoBottom: kulfi,
+  },
+  {
+    id: 'brownie',
+    label: 'Brownie bliss',
+    watermark: 'BROWNIE',
+    priceTag: '₹150',
+    tagLabel: 'House Classic',
+    eyebrow: 'Warm Fudge · Cold Cream',
+    titleTop: 'BROWNIE',
+    titleBottom: 'BLISS',
+    copy: 'Dense, fudgy dark chocolate brownie paired with cold vanilla bean cream and a glossy cocoa drizzle.',
+    image: brownieReal,
+    alt: 'Brownie served with vanilla cream',
+    width: 1078,
+    height: 976,
+    heroBg: '#FBF1DB',
+    spotlight: 'radial-gradient(circle at 68% 48%, rgba(255,255,255,0.9) 0%, rgba(242,216,184,0.42) 45%, rgba(251,241,219,0) 72%)',
+    archBg: 'linear-gradient(170deg, #F0D9BE 0%, #FFF9F0 100%)',
+    accent: '#9E3D68',
+    accentSoft: '#D7A37B',
+    decoLeft: chocolate,
+    decoRight: mintLeaf,
+    decoBottom: brownieArt,
+  },
+  {
+    id: 'scoop',
+    label: 'Almond caramel scoops',
+    watermark: 'CARAMEL',
+    priceTag: '₹130',
+    tagLabel: 'Signature Trio',
+    eyebrow: 'Roasted Crunch · Slow Caramel',
+    titleTop: 'ALMOND',
+    titleBottom: 'CARAMEL',
+    copy: 'Three creamy scoops folded with toasted almonds and finished under a slow, golden caramel ribbon.',
+    image: scoop,
+    alt: 'Three scoops of ice cream with almonds and caramel drizzle',
+    width: 942,
+    height: 1136,
+    heroBg: '#E7F4FB',
+    spotlight: 'radial-gradient(circle at 68% 48%, rgba(255,255,255,0.92) 0%, rgba(169,218,243,0.42) 45%, rgba(231,244,251,0) 72%)',
+    archBg: 'linear-gradient(170deg, #CBE8F7 0%, #FFFFFF 100%)',
+    accent: '#B84C7D',
+    accentSoft: '#40AADF',
+    decoLeft: singleAlmond,
+    decoRight: mintLeaf,
+    decoBottom: caramel,
+  },
 ];
+
+function HeroSlide({ slide, isFirst, slideIndex, totalSlides }) {
+  const shouldLoadImage = useContext(HeroSlideContext);
+  const Heading = isFirst ? 'h1' : 'h2';
+
+  return (
+    <div className="relative mx-auto flex w-full max-w-[1320px] flex-col gap-8 overflow-hidden px-5 pt-24 pb-16 sm:px-8 sm:pt-26 md:min-h-[min(100svh,640px)] md:grid md:grid-cols-[minmax(0,46fr)_minmax(0,54fr)] md:items-center md:gap-8 md:pt-20 md:pb-16 lg:min-h-[min(100svh,690px)] lg:px-12 lg:pt-22 lg:pb-16">
+      {/* Left Content Column */}
+      <div className="relative z-10 flex min-w-0 flex-col items-start text-left">
+        {/* Eyebrow + editorial slide index */}
+        <div className="fp-reveal">
+          <div
+            className="fp-reveal-inner flex flex-wrap items-center gap-3"
+            style={{ '--i': 0 }}
+          >
+            <span className="inline-flex h-[1px] w-7 bg-[#B84C7D]" aria-hidden="true" />
+            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#B84C7D]">
+              {slide.eyebrow}
+            </p>
+            <span className="hidden text-[11px] font-semibold tracking-[0.18em] text-[#302A35]/40 sm:inline">
+              0{slideIndex + 1} / 0{totalSlides}
+            </span>
+          </div>
+        </div>
+
+        {/* Display Headline */}
+        <Heading
+          id={isFirst ? 'hero-heading' : undefined}
+          className="fp-display mt-3 uppercase leading-[0.82] text-[#2A222F] text-[3.8rem] sm:text-[5.2rem] md:text-[6.4rem] lg:text-[8.2rem] xl:text-[9.6rem]"
+        >
+          <span className="fp-reveal block">
+            <span className="fp-reveal-inner block md:whitespace-nowrap" style={{ '--i': 1 }}>
+              {slide.titleTop}
+            </span>
+          </span>
+          <span className="fp-reveal block">
+            <span
+              className="fp-reveal-inner block md:whitespace-nowrap"
+              style={{ '--i': 2, color: slide.accent }}
+            >
+              {slide.titleBottom}
+            </span>
+          </span>
+        </Heading>
+
+        {/* Copy */}
+        <div className="fp-reveal mt-5">
+          <p
+            className="fp-reveal-inner block max-w-[420px] text-[14.5px] leading-[1.6] text-[#4E4456] sm:text-[15.5px]"
+            style={{ '--i': 3 }}
+          >
+            {slide.copy}
+          </p>
+        </div>
+
+        {/* Action Row: CTA + Editorial Price Callout */}
+        <div className="fp-reveal mt-6 w-full">
+          <div
+            className="fp-reveal-inner flex flex-wrap items-center gap-4 sm:flex-nowrap sm:gap-5"
+            style={{ '--i': 4 }}
+          >
+            <Link
+              to="/menu"
+              className="group inline-flex min-h-[50px] shrink-0 items-center gap-2.5 rounded-full bg-[#2A222F] px-6 text-[14px] font-semibold tracking-wide text-white shadow-[0_14px_30px_-10px_rgba(42,34,47,0.4)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#B84C7D] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B84C7D] focus-visible:ring-offset-2"
+            >
+              Explore the menu
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </Link>
+
+            <div className="flex shrink-0 items-center gap-2.5 border-l border-[#302A35]/15 pl-4">
+              <span className="fp-display text-[1.85rem] leading-none text-[#2A222F]">
+                {slide.priceTag}
+              </span>
+              <span className="whitespace-nowrap text-[10px] font-bold uppercase leading-tight tracking-[0.15em] text-[#544C5C]">
+                {slide.tagLabel.split(' ')[0]}
+                <br />
+                {slide.tagLabel.split(' ').slice(1).join(' ')}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Sculptural Dessert Stage */}
+      <div className="fp-stage-item relative z-10 flex min-w-0 items-center justify-center">
+        <div className="relative flex aspect-square w-full max-w-[310px] items-end justify-center sm:max-w-[380px] md:max-w-[420px] lg:max-w-[450px]">
+          {/* Contained watermark inside the right stage */}
+          <span
+            aria-hidden="true"
+            className="fp-display pointer-events-none absolute inset-x-0 bottom-[6%] z-0 select-none whitespace-nowrap text-center text-[clamp(3.8rem,8vw,7.8rem)] leading-none tracking-tight text-[#2A222F]/[0.05]"
+          >
+            {slide.watermark}
+          </span>
+
+          {/* Sculptural Arch Pedestal Backdrop */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-[10%] bottom-[6%] top-[6%] z-[1] rounded-t-[999px] rounded-b-[48px] border border-white/80 shadow-[0_32px_64px_-24px_rgba(48,42,53,0.16),inset_0_2px_0_rgba(255,255,255,0.9)]"
+            style={{ background: slide.archBg }}
+          />
+
+          {/* Fine offset hairline arch outline */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-[7%] bottom-[9%] top-[3%] z-[1] rounded-t-[999px] rounded-b-[52px] border"
+            style={{ borderColor: `${slide.accentSoft}55` }}
+          />
+
+          {/* Depth-of-field ingredient garnish: Top-Left */}
+          <img
+            src={shouldLoadImage ? slide.decoLeft : undefined}
+            alt=""
+            aria-hidden="true"
+            loading={shouldLoadImage ? 'eager' : 'lazy'}
+            decoding="async"
+            style={{ '--r': '-16deg' }}
+            className="fp-drift-a pointer-events-none absolute left-[4%] top-[20%] z-[2] h-11 w-11 object-contain drop-shadow-[0_14px_20px_rgba(48,42,53,0.14)] sm:h-14 sm:w-14 md:h-16 md:w-16"
+          />
+
+          {/* Depth-of-field ingredient garnish: Right */}
+          <img
+            src={shouldLoadImage ? slide.decoRight : undefined}
+            alt=""
+            aria-hidden="true"
+            loading={shouldLoadImage ? 'eager' : 'lazy'}
+            decoding="async"
+            style={{ '--r': '18deg' }}
+            className="fp-drift-b pointer-events-none absolute right-[4%] top-[24%] z-[2] h-10 w-10 object-contain drop-shadow-[0_12px_18px_rgba(48,42,53,0.12)] sm:h-13 sm:w-13 md:h-16 md:w-16"
+          />
+
+          {/* Soft foreground accent peeking bottom-right */}
+          <img
+            src={shouldLoadImage ? slide.decoBottom : undefined}
+            alt=""
+            aria-hidden="true"
+            loading={shouldLoadImage ? 'eager' : 'lazy'}
+            decoding="async"
+            className="pointer-events-none absolute bottom-[5%] right-[6%] z-[4] hidden h-12 w-12 rotate-6 object-contain drop-shadow-[0_14px_18px_rgba(48,42,53,0.16)] sm:block md:h-14 md:w-14"
+          />
+
+          {/* Realistic ground contact shadow */}
+          <div
+            aria-hidden="true"
+            className="absolute bottom-[9%] left-1/2 z-[2] h-7 w-[64%] -translate-x-1/2 rounded-full bg-[#2A222F]/20 blur-xl"
+          />
+
+          {/* Main Hero Dessert Image */}
+          <img
+            src={shouldLoadImage ? slide.image : undefined}
+            alt={slide.alt}
+            width={slide.width}
+            height={slide.height}
+            loading={shouldLoadImage ? 'eager' : 'lazy'}
+            fetchPriority={shouldLoadImage ? 'high' : 'low'}
+            decoding="async"
+            className="relative z-[3] mb-[8%] h-[260px] w-auto max-w-[86%] object-contain drop-shadow-[0_26px_38px_rgba(42,34,47,0.22)] sm:h-[320px] md:h-[360px] lg:h-[400px]"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function HeroSection() {
   const [index, setIndex] = useState(0);
   const [leaving, setLeaving] = useState(null);
-  const [paused, setPaused] = useState(false);
   const [ready, setReady] = useState(false);
   const previousIndex = useRef(0);
+  const touchStartX = useRef(null);
   const reducedMotion = usePrefersReducedMotion();
 
-  // Flip to "active" after the first paint so the entrance actually transitions.
   useEffect(() => {
     let second = 0;
     const first = window.requestAnimationFrame(() => {
@@ -595,7 +395,6 @@ export default function HeroSection() {
     };
   }, []);
 
-  // Remember which slide is on its way out, and release it after the transition.
   useEffect(() => {
     if (previousIndex.current === index) return undefined;
     const from = previousIndex.current;
@@ -605,18 +404,31 @@ export default function HeroSection() {
     return () => window.clearTimeout(timer);
   }, [index]);
 
-  // Autoplay: restarts whenever the slide changes, pauses on hover/focus.
   useEffect(() => {
-    if (reducedMotion || paused) return undefined;
+    if (reducedMotion) return undefined;
     const timer = window.setTimeout(() => {
       setIndex((current) => (current + 1) % SLIDES.length);
     }, AUTOPLAY_MS);
     return () => window.clearTimeout(timer);
-  }, [index, paused, reducedMotion]);
+  }, [index, reducedMotion]);
 
   const goTo = useCallback((next) => {
     setIndex(((next % SLIDES.length) + SLIDES.length) % SLIDES.length);
   }, []);
+
+  const handleTouchStart = (event) => {
+    touchStartX.current = event.changedTouches?.[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (event) => {
+    if (touchStartX.current === null) return;
+    const endX = event.changedTouches?.[0]?.clientX ?? touchStartX.current;
+    const delta = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(delta) > 42) {
+      goTo(delta < 0 ? index + 1 : index - 1);
+    }
+  };
 
   const stateFor = (i) => {
     if (!ready) return 'idle';
@@ -630,15 +442,21 @@ export default function HeroSection() {
       aria-roledescription="carousel"
       aria-label="Frosty Pearls highlights"
       data-slide={index}
-      className="fp-hero relative isolate w-full overflow-hidden"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      className="fp-hero relative isolate -mt-16 w-full overflow-hidden md:-mt-[76px]"
+      style={{ backgroundColor: SLIDES[index].heroBg }}
     >
       <style>{HERO_STYLES}</style>
 
-      <div className="grid pb-14 sm:pb-16">
+      {/* Full-bleed editorial radial spotlight */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 transition-all duration-700"
+        style={{ background: SLIDES[index].spotlight }}
+      />
+
+      <div className="grid">
         {SLIDES.map((slide, i) => {
           const state = stateFor(i);
           const isActive = state === 'active';
@@ -654,72 +472,70 @@ export default function HeroSection() {
               aria-label={`${i + 1} of ${SLIDES.length}: ${slide.label}`}
             >
               <HeroSlideContext.Provider value={i === index || i === leaving}>
-                {slide.node}
+                <HeroSlide
+                  slide={slide}
+                  isFirst={i === 0}
+                  slideIndex={i}
+                  totalSlides={SLIDES.length}
+                />
               </HeroSlideContext.Provider>
             </div>
           );
         })}
       </div>
 
-      {/* Previous / next */}
-      <button
-        type="button"
-        onClick={() => goTo(index - 1)}
-        aria-label="Previous slide"
-        className="absolute left-2 top-1/2 z-30 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white/85 text-ink shadow-sm backdrop-blur transition-colors hover:bg-white hover:text-berry focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink sm:flex lg:left-6"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          className="h-4 w-4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+      {/* Desktop prev / next controls */}
+      <div className="pointer-events-none absolute inset-x-0 top-1/2 z-20 hidden -translate-y-1/2 justify-between px-4 lg:flex lg:px-7">
+        <button
+          type="button"
+          onClick={() => goTo(index - 1)}
+          aria-label="Previous slide"
+          className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-[#302A35]/12 bg-white/75 text-[#2A222F] shadow-sm backdrop-blur-md transition-all duration-200 hover:border-[#B84C7D] hover:bg-[#B84C7D] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B84C7D]"
         >
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
-      </button>
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+        </button>
 
-      <button
-        type="button"
-        onClick={() => goTo(index + 1)}
-        aria-label="Next slide"
-        className="absolute right-2 top-1/2 z-30 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white/85 text-ink shadow-sm backdrop-blur transition-colors hover:bg-white hover:text-berry focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink sm:flex lg:right-6"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          className="h-4 w-4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        <button
+          type="button"
+          onClick={() => goTo(index + 1)}
+          aria-label="Next slide"
+          className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-[#302A35]/12 bg-white/75 text-[#2A222F] shadow-sm backdrop-blur-md transition-all duration-200 hover:border-[#B84C7D] hover:bg-[#B84C7D] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B84C7D]"
         >
-          <path d="M9 6l6 6-6 6" />
-        </svg>
-      </button>
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </button>
+      </div>
 
-      {/* Slide indicators */}
-      <div className="absolute bottom-1.5 left-1/2 z-30 flex -translate-x-1/2 items-center">
-        {SLIDES.map((slide, i) => (
-          <button
-            key={slide.id}
-            type="button"
-            onClick={() => goTo(i)}
-            aria-label={`Show slide ${i + 1}: ${slide.label}`}
-            aria-current={i === index ? 'true' : undefined}
-            className="flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/50"
-          >
-            <span
-              className={`block rounded-full transition-all duration-300 ${
-                i === index ? 'h-2.5 w-7 bg-berry' : 'h-2.5 w-2.5 bg-ink/30 hover:bg-ink/50'
-              }`}
-            />
-          </button>
-        ))}
+      {/* Editorial bottom progress indicators */}
+      <div className="absolute inset-x-0 bottom-5 z-20 mx-auto flex max-w-[1320px] items-center justify-center gap-3 px-5 md:bottom-7 md:justify-start md:px-12">
+        {SLIDES.map((slide, i) => {
+          const isActive = i === index;
+          return (
+            <button
+              key={slide.id}
+              type="button"
+              onClick={() => goTo(i)}
+              aria-label={`Show slide ${i + 1}: ${slide.label}`}
+              aria-current={isActive ? 'true' : undefined}
+              className="group flex items-center gap-2 py-2 focus-visible:outline-none"
+            >
+              <span
+                className={`relative block h-[3px] overflow-hidden rounded-full transition-all duration-300 ${isActive ? 'w-14 bg-[#2A222F]/15' : 'w-6 bg-[#2A222F]/20 group-hover:bg-[#B84C7D]/50'
+                  }`}
+              >
+                {isActive && !reducedMotion && (
+                  <span
+                    key={index}
+                    className="fp-progress-bar block h-full w-full rounded-full bg-[#B84C7D]"
+                  />
+                )}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );

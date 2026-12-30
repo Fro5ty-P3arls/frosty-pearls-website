@@ -17,6 +17,7 @@ import galleryRoutes from './routes/gallery.routes.js';
 import reviewRoutes from './routes/review.routes.js';
 import settingsRoutes from './routes/settings.routes.js';
 import dashboardRoutes from './routes/dashboard.routes.js';
+import snapshotRoutes from './routes/snapshot.routes.js';
 import devUploadRoutes from './routes/devUpload.routes.js';
 import authExtRoutes from './routes/auth-ext.routes.js';
 
@@ -69,6 +70,7 @@ app.use('/api/gallery', galleryRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/admin/dashboard', dashboardRoutes);
+app.use('/api/snapshot', snapshotRoutes);
 if (!env.isProduction) {
   app.use('/api/dev/upload-test', devUploadRoutes);
 }

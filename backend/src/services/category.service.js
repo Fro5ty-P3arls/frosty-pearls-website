@@ -1,5 +1,6 @@
 import { query, pool } from '../config/db.js';
 import { uploadImage, deleteImage } from './cloudinary.service.js';
+import { enqueueSnapshotOutboxEvent } from './outbox.service.js';
 import { generateSlug, isValidUUID } from '../utils/category.validation.js';
 
 function createHttpError(message, statusCode) {
@@ -257,6 +258,7 @@ export async function createCategory(fields, imageFile) {
       ]
     );
 
+    await enqueueSnapshotOutboxEvent(client, 'category:create');
     await client.query('COMMIT');
     return rows[0];
   } catch (err) {
@@ -358,6 +360,7 @@ export async function updateCategory(id, fields, imageFile) {
       throw createHttpError('Category not found.', 404);
     }
 
+    await enqueueSnapshotOutboxEvent(client, 'category:update');
     await client.query('COMMIT');
 
     const oldPublicId = existing.cloudinary_public_id;
@@ -405,6 +408,7 @@ export async function softDeleteCategory(id) {
       [id]
     );
 
+    await enqueueSnapshotOutboxEvent(client, 'category:delete');
     await client.query('COMMIT');
 
     const deleted = rows[0];

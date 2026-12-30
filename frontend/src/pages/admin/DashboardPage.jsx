@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { useAuth } from '../../features/auth/AuthContext';
-import { dashboardApi, healthApi } from '../../services/api';
+import { dashboardApi, healthApi, snapshotApi } from '../../services/api';
 
 /* ------------------------------------------------------------------ */
 /*  Constants                                                          */
@@ -342,6 +342,8 @@ export default function DashboardPage() {
         database: { tone: 'checking', ms: null, detail: '', checkedAt: null, lastSuccessAt: null },
         cloudinary: { tone: 'checking', ms: null, detail: '', checkedAt: null, lastSuccessAt: null },
     });
+    const [snapshotStatus, setSnapshotStatus] = useState(null);
+    const [publishingSnapshot, setPublishingSnapshot] = useState(false);
 
     const [activeTab, setActiveTab] = useState('products');
 
@@ -409,15 +411,20 @@ export default function DashboardPage() {
             cloudinary: { ...previous.cloudinary, tone: 'checking', detail: '' },
         }));
 
-        const [backendResult, databaseResult, cloudinaryResult] = await Promise.allSettled([
+        const [backendResult, databaseResult, cloudinaryResult, snapshotResult] = await Promise.allSettled([
             timeRequest(healthApi.check({ signal: controller.signal })),
             timeRequest(healthApi.checkDb({ signal: controller.signal })),
             timeRequest(healthApi.checkCloudinary({ signal: controller.signal })),
+            snapshotApi.getStatus({ signal: controller.signal }),
         ]);
 
         window.clearTimeout(timer);
 
         if (runId !== healthRunRef.current) return;
+
+        if (snapshotResult.status === 'fulfilled' && snapshotResult.value?.data) {
+            setSnapshotStatus(snapshotResult.value.data);
+        }
 
         const backendSettled = backendResult.status === 'fulfilled' ? backendResult.value : null;
         const databaseSettled =
@@ -471,6 +478,32 @@ export default function DashboardPage() {
     }, [loadStats, runHealthChecks]);
 
     useEffect(() => {
+        const hasPending =
+            (snapshotStatus?.pendingCount || 0) > 0 ||
+            (snapshotStatus?.processingCount || 0) > 0 ||
+            snapshotStatus?.status === 'publishing' ||
+            snapshotStatus?.status === 'scheduled';
+
+        if (!hasPending) return undefined;
+
+        const timer = window.setInterval(() => {
+            if (document.visibilityState !== 'visible') return;
+            snapshotApi
+                .getStatus()
+                .then((res) => {
+                    if (res?.data) setSnapshotStatus(res.data);
+                })
+                .catch(() => {});
+        }, 3000);
+
+        return () => window.clearInterval(timer);
+    }, [
+        snapshotStatus?.pendingCount,
+        snapshotStatus?.processingCount,
+        snapshotStatus?.status,
+    ]);
+
+    useEffect(() => {
         const intervalId = window.setInterval(() => {
             if (document.visibilityState === 'visible') runHealthChecks();
         }, HEALTH_REFRESH_MS);
@@ -518,6 +551,23 @@ export default function DashboardPage() {
             health.backend.checkedAt ?? health.database.checkedAt ?? health.cloudinary.checkedAt;
         return stamp ? formatRelativeTime(stamp) : 'never';
     }, [health.backend.checkedAt, health.database.checkedAt, health.cloudinary.checkedAt]);
+
+    const handleManualSnapshotPublish = async () => {
+        if (publishingSnapshot) return;
+        setPublishingSnapshot(true);
+        try {
+            const res = await snapshotApi.publishNow();
+            if (res?.data) setSnapshotStatus(res.data);
+        } catch (err) {
+            setSnapshotStatus((prev) => ({
+                ...(prev || {}),
+                status: 'error',
+                lastError: err?.message || 'Snapshot publish failed.',
+            }));
+        } finally {
+            setPublishingSnapshot(false);
+        }
+    };
 
     /* ----------------------------- render ---------------------------- */
 
@@ -978,6 +1028,123 @@ export default function DashboardPage() {
                         ) : null}
                     </div>
                 </div>
+
+                {/* Public Static Snapshot Status */}
+                <div className="mt-3 flex flex-col justify-between gap-3 rounded-2xl border border-line bg-white p-4 sm:flex-row sm:items-center">
+                    <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-[13.5px] font-bold text-ink">
+                                Public Static Snapshot (CDN)
+                            </p>
+                            <StatusChip
+                                tone={
+                                    snapshotStatus?.status === 'published'
+                                        ? 'connected'
+                                        : snapshotStatus?.status === 'error'
+                                            ? 'disconnected'
+                                            : snapshotStatus?.status === 'publishing' || snapshotStatus?.status === 'scheduled'
+                                                ? 'degraded'
+                                                : 'checking'
+                                }
+                                label={
+                                    snapshotStatus?.status
+                                        ? snapshotStatus.status.toUpperCase()
+                                        : 'IDLE'
+                                }
+                            />
+                        </div>
+                        <p className="mt-1 truncate text-[12px] text-ink-faint">
+                            {snapshotStatus?.status === 'error' && snapshotStatus?.lastError
+                                ? `Last error: ${snapshotStatus.lastError}`
+                                : snapshotStatus?.lastPublishedAt
+                                    ? `Last published ${formatRelativeTime(snapshotStatus.lastPublishedAt)} (${snapshotStatus.bytes || 0} bytes)`
+                                    : 'Publishes automatically via durable PostgreSQL outbox.'}
+                            {snapshotStatus?.pendingCount > 0 || snapshotStatus?.failedCount > 0
+                                ? ` · ${snapshotStatus.pendingCount || 0} pending, ${snapshotStatus.failedCount || 0} failed`
+                                : ''}
+                        </p>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2">
+                        {snapshotStatus?.failedCount > 0 && (
+                            <button
+                                type="button"
+                                onClick={async () => {
+                                    if (publishingSnapshot) return;
+                                    setPublishingSnapshot(true);
+                                    try {
+                                        const res = await snapshotApi.retryFailed();
+                                        if (res?.data) setSnapshotStatus(res.data);
+                                    } finally {
+                                        setPublishingSnapshot(false);
+                                    }
+                                }}
+                                disabled={publishingSnapshot}
+                                className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-danger-line bg-danger-bg px-3 text-[12px] font-bold text-danger transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                Retry failed ({snapshotStatus.failedCount})
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={handleManualSnapshotPublish}
+                            disabled={publishingSnapshot}
+                            className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line-strong bg-soft-pink px-3.5 text-[12.5px] font-bold text-pink-rich transition hover:bg-pink-rich hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            {publishingSnapshot ? 'Publishing…' : 'Publish snapshot'}
+                        </button>
+                    </div>
+                </div>
+
+                {/* Live Publishing Queue — items disappear automatically once published to CDN */}
+                {Array.isArray(snapshotStatus?.queue) && snapshotStatus.queue.length > 0 && (
+                    <div className="mt-3 overflow-hidden rounded-2xl border border-line bg-white">
+                        <div className="flex items-center justify-between border-b border-line bg-cream/60 px-4 py-2.5">
+                            <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-ink">
+                                Changes in Publishing Queue ({snapshotStatus.queue.length})
+                            </p>
+                            <span className="text-[11px] font-medium text-ink-faint">
+                                Auto-clears once live on website
+                            </span>
+                        </div>
+                        <ul className="divide-y divide-line">
+                            {snapshotStatus.queue.map((item) => (
+                                <li
+                                    key={item.id}
+                                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[12.5px]"
+                                >
+                                    <div className="flex min-w-0 items-center gap-2.5">
+                                        <span className="font-mono text-[11px] text-ink-faint">
+                                            #{item.id}
+                                        </span>
+                                        <span className="truncate font-semibold text-ink">
+                                            {String(item.event_type || 'update').replace(':', ' · ')}
+                                        </span>
+                                        {item.last_error ? (
+                                            <span className="truncate text-[11px] text-danger">
+                                                ({item.last_error})
+                                            </span>
+                                        ) : null}
+                                    </div>
+                                    <StatusChip
+                                        tone={
+                                            item.status === 'failed'
+                                                ? 'disconnected'
+                                                : item.status === 'processing'
+                                                    ? 'degraded'
+                                                    : 'checking'
+                                        }
+                                        label={
+                                            item.status === 'failed'
+                                                ? `FAILED (${item.attempts}/${item.max_attempts})`
+                                                : item.status.toUpperCase()
+                                        }
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
             </section>
 
             {/* ============ 5. Recent content ============ */}

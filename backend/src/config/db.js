@@ -1,5 +1,11 @@
+import net from 'node:net';
 import { Pool } from 'pg';
 import { env } from './env.js';
+
+// Prevent Node's default 250ms happy-eyeballs timeout from failing Neon cold starts.
+if (typeof net.setDefaultAutoSelectFamilyAttemptTimeout === 'function') {
+  net.setDefaultAutoSelectFamilyAttemptTimeout(2000);
+}
 
 function resolveDatabaseConnectionString(rawUrl) {
   const parsed = new URL(rawUrl);
@@ -18,7 +24,7 @@ export const pool = new Pool({
   connectionString: resolveDatabaseConnectionString(env.databaseUrl),
   max: 10,
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 5000,
+  connectionTimeoutMillis: 15000,
 });
 
 pool.on('error', (err) => {
@@ -27,6 +33,24 @@ pool.on('error', (err) => {
 
 export async function query(text, params) {
   return pool.query(text, params);
+}
+
+/**
+ * Runs `fn(client)` inside a PostgreSQL transaction (`BEGIN` / `COMMIT` / `ROLLBACK`).
+ */
+export async function withTransaction(fn) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 export async function testDatabaseConnection() {

@@ -1,4 +1,15 @@
 {
+    "headers": [
+        {
+            "source": "/fallback-snapshot.json",
+            "headers": [
+                {
+                    "key": "Cache-Control",
+                    "value": "public, max-age=60, stale-while-revalidate=300"
+                }
+            ]
+        }
+    ],
     "rewrites": [
         {
             "source": "/((?!.*\\..*).*)",

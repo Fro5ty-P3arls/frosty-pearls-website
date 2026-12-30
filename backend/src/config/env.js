@@ -45,11 +45,11 @@ const isProduction = nodeEnv === 'production';
 const emailProviderVars =
   rawEmailProvider === 'emailjs'
     ? [
-        'EMAILJS_SERVICE_ID',
-        'EMAILJS_TEMPLATE_ID',
-        'EMAILJS_PUBLIC_KEY',
-        'EMAILJS_PRIVATE_KEY',
-      ]
+      'EMAILJS_SERVICE_ID',
+      'EMAILJS_TEMPLATE_ID',
+      'EMAILJS_PUBLIC_KEY',
+      'EMAILJS_PRIVATE_KEY',
+    ]
     : ['RESEND_API_KEY', 'EMAIL_FROM'];
 
 if (isProduction) {

@@ -6,6 +6,7 @@ import {
   updateGalleryImage,
   softDeleteGalleryImage,
 } from '../services/gallery.service.js';
+import { kickSnapshotWorker } from '../services/snapshot.service.js';
 
 import {
   parsePublicListQuery,
@@ -62,6 +63,7 @@ export async function adminGetGalleryImage(req, res) {
 export async function adminCreateGalleryImage(req, res) {
   const fields = validateCreateGalleryImage(req.body || {});
   const image = await createGalleryImage(fields, req.file || null);
+  kickSnapshotWorker('gallery:create');
 
   res.status(201).json({
     success: true,
@@ -73,6 +75,7 @@ export async function adminCreateGalleryImage(req, res) {
 export async function adminUpdateGalleryImage(req, res) {
   const fields = validateUpdateGalleryImage(req.body || {}, { hasFile: Boolean(req.file) });
   const image = await updateGalleryImage(req.params.id, fields, req.file || null);
+  kickSnapshotWorker('gallery:update');
 
   res.status(200).json({
     success: true,
@@ -83,6 +86,7 @@ export async function adminUpdateGalleryImage(req, res) {
 
 export async function adminDeleteGalleryImage(req, res) {
   const result = await softDeleteGalleryImage(req.params.id);
+  kickSnapshotWorker('gallery:delete');
 
   res.status(200).json({
     success: true,

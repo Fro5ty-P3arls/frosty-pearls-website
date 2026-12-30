@@ -7,6 +7,7 @@ import {
   updateCategory,
   softDeleteCategory,
 } from '../services/category.service.js';
+import { kickSnapshotWorker } from '../services/snapshot.service.js';
 
 import {
   parseAdminListQuery,
@@ -71,6 +72,7 @@ export async function adminGetCategory(req, res) {
 export async function adminCreateCategory(req, res) {
   const fields = validateCreateCategory(req.body || {});
   const category = await createCategory(fields, req.file || null);
+  kickSnapshotWorker('category:create');
 
   res.status(201).json({
     success: true,
@@ -82,6 +84,7 @@ export async function adminCreateCategory(req, res) {
 export async function adminUpdateCategory(req, res) {
   const fields = validateUpdateCategory(req.body || {}, { hasFile: Boolean(req.file) });
   const category = await updateCategory(req.params.id, fields, req.file || null);
+  kickSnapshotWorker('category:update');
 
   res.status(200).json({
     success: true,
@@ -92,6 +95,7 @@ export async function adminUpdateCategory(req, res) {
 
 export async function adminDeleteCategory(req, res) {
   const result = await softDeleteCategory(req.params.id);
+  kickSnapshotWorker('category:delete');
 
   res.status(200).json({
     success: true,

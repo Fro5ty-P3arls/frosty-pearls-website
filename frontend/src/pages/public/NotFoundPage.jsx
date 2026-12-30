@@ -34,7 +34,7 @@ export default function NotFoundPage() {
           >
             <path d="M13 21a11 11 0 0 1 22 0v3H13v-3Z" fill="currentColor" fillOpacity=".16" />
             <path d="M13 21a11 11 0 0 1 22 0v3H13v-3Z" />
-            <path d="m15 25 9 18 9-18" fill="#ffc94a" />
+            <path d="m15 25 9 18 9-18" fill="#DF97B8" />
             <path d="m15 25 9 18 9-18" />
             <path d="m19 33 10-5M22 39l8-4" />
             <path d="M17 16c1-2 3-3 5-3" />

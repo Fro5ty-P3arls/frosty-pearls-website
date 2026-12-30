@@ -12,12 +12,12 @@ const BUSINESS_EMAIL = 'fp.treats@gmail.com';
 const BUSINESS_PHONE_TEL = '+917259831351';
 const BUSINESS_PHONE_DISPLAY = '72598 31351';
 
-/* Palette — white and green, bridging the cream reviews band and teal footer. */
-const GREEN_DEEP = '#0B5C47';
-const GREEN = '#0F7A5F';
-const GOLD = '#FFC83D';
-const SLATE = '#58636C';
-const HAIRLINE = '#E4ECE8';
+/* Palette — Fresh Sky & Pink Mist bulk order section. */
+const GREEN_DEEP = '#177EB3';
+const GREEN = '#B84C7D';
+const GOLD = '#40AADF';
+const SLATE = '#544C5C';
+const HAIRLINE = '#BDE4F7';
 
 const OCCASIONS = [
   'Birthday',
@@ -213,7 +213,7 @@ export default function BulkOrderSection({ className = '' }) {
     >
       <style>{SECTION_STYLES}</style>
 
-      <div className="w-full bg-white px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+      <div className="w-full bg-soft-blue px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div ref={blockRef} className="fp-bulk-reveal mx-auto max-w-6xl">
           {/* Introduction */}
           <div className="mx-auto max-w-2xl text-center">
@@ -249,20 +249,19 @@ export default function BulkOrderSection({ className = '' }) {
           <div className="mt-10 grid gap-6 lg:grid-cols-2 lg:gap-8">
             {/* Visual */}
             <div
-              className="relative overflow-hidden rounded-2xl p-4 sm:p-5"
+              className="relative flex flex-col gap-4 overflow-hidden rounded-2xl p-4 sm:p-5"
               style={{ backgroundColor: GREEN_DEEP }}
             >
-              <div className="aspect-square w-full overflow-hidden rounded-xl">
+              <div className="relative aspect-[4/3] w-full flex-1 overflow-hidden rounded-xl bg-white/10 lg:aspect-auto lg:min-h-[280px]">
                 <img
                   src={shopPhoto}
                   alt="Frosty Pearl's shop, ready to welcome you"
-                  loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover"
+                  className="block h-full w-full object-cover"
                 />
               </div>
 
-              <ul className="relative mt-5 flex flex-wrap gap-2">
+              <ul className="relative flex flex-wrap gap-2">
                 {OCCASION_LABELS.map((label) => (
                   <li
                     key={label}
@@ -413,7 +412,7 @@ export default function BulkOrderSection({ className = '' }) {
                 {/* Primary action */}
                 <button
                   type="submit"
-                  className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-lg px-6 text-[15px] font-semibold text-white transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F7A5F] focus-visible:ring-offset-2"
+                  className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-xl px-6 text-[15px] font-semibold text-white transition-all active:scale-95 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F7A5F] focus-visible:ring-offset-2"
                   style={{ backgroundColor: GREEN }}
                 >
                   <WhatsAppIcon />
@@ -421,7 +420,7 @@ export default function BulkOrderSection({ className = '' }) {
                 </button>
 
                 <p className="mt-3 text-[12px] leading-relaxed" style={{ color: SLATE }}>
-                  This form sends your enquiry through WhatsApp. Our team will confirm
+                  This form sends your enquiry through WhatsApp. We will confirm
                   availability, pricing and order details with you.
                 </p>
               </form>
@@ -436,7 +435,7 @@ export default function BulkOrderSection({ className = '' }) {
                 <a
                   href={`mailto:${BUSINESS_EMAIL}`}
                   className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl border bg-[#EAF3EF] px-4 text-[14px] font-semibold text-[#0B5C47] shadow-sm transition-colors hover:border-[#9FBEAF] hover:bg-[#DFECE6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F7A5F] focus-visible:ring-offset-2"
-                  style={{ borderColor: '#B7D0C5' }}
+                  style={{ borderColor: '#BDE4F7' }}
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -451,13 +450,13 @@ export default function BulkOrderSection({ className = '' }) {
                     <rect x="3" y="5" width="18" height="14" rx="2" />
                     <path d="m4 7 8 6 8-6" />
                   </svg>
-                  Email enquiry
+                  fp.treats@gmail.com
                 </a>
 
                 <a
                   href={`tel:${BUSINESS_PHONE_TEL}`}
                   className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl border bg-[#EAF3EF] px-4 text-[14px] font-semibold text-[#0B5C47] shadow-sm transition-colors hover:border-[#9FBEAF] hover:bg-[#DFECE6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F7A5F] focus-visible:ring-offset-2"
-                  style={{ borderColor: '#B7D0C5' }}
+                  style={{ borderColor: '#BDE4F7' }}
                 >
                   <svg
                     viewBox="0 0 24 24"

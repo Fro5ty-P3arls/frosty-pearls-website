@@ -19,9 +19,6 @@ const SHOP_PHOTOS = [
   { src: shop_3, caption: 'Your Happy Place' },
 ];
 
-/** Warm peach band, scoped to this section only. */
-const PEACH_SURFACE = '#f3ccb0';
-
 /**
  * Component-scoped styles. Reveal and hover are opacity/transform only, and
  * everything is switched off under reduced motion.
@@ -120,10 +117,7 @@ export default function ShopImageSection({ photos = SHOP_PHOTOS, className = '' 
     <section className={`w-full ${className}`.trim()} aria-labelledby={headingId}>
       <style>{SHOP_STYLES}</style>
 
-      <div
-        className="w-full px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20"
-        style={{ backgroundColor: PEACH_SURFACE }}
-      >
+      <div className="w-full bg-white px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div
           ref={blockRef}
           className={`fp-shop-reveal mx-auto max-w-6xl ${revealed ? 'is-in' : ''}`.trim()}
@@ -131,17 +125,13 @@ export default function ShopImageSection({ photos = SHOP_PHOTOS, className = '' 
           {/* Header */}
           <div className="grid gap-6 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:items-end md:gap-12">
             <div>
-              <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.24em] text-frost-deep">
-                <span aria-hidden="true" className="h-px w-8 bg-frost-deep/70" />
-                Take a Look Around
-              </p>
 
               <h2
                 id={headingId}
                 className="mt-5 max-w-[18ch] font-serif text-[2rem] font-bold leading-[1.1] tracking-[-0.015em] text-ink [text-wrap:balance] sm:text-4xl lg:text-[2.9rem]"
               >
-                A Little Place, A Lot of Sweetness
-                <span className="text-berry">.</span>
+                A Little Place, A Lot of <span className="text-sky-rich">Sweetness</span>
+                <span className="text-pink-rich">.</span>
               </h2>
             </div>
 
@@ -157,7 +147,12 @@ export default function ShopImageSection({ photos = SHOP_PHOTOS, className = '' 
             {photos.slice(0, 4).map((photo, i) => (
               <li key={photo?.caption ?? i} className={i % 2 === 1 ? 'md:mt-8' : ''}>
                 <figure className="group m-0">
-                  <div className="fp-shop-tile relative aspect-square w-full overflow-hidden rounded-[1.25rem] bg-white shadow-[0_20px_40px_-30px_rgba(31,41,55,0.55)] ring-1 ring-white sm:rounded-[1.5rem]">
+                  <div
+                    className={[
+                      'fp-shop-tile relative aspect-square w-full overflow-hidden rounded-[1.25rem] bg-white shadow-[0_18px_36px_-26px_rgba(48,42,53,0.35)] ring-2 sm:rounded-[1.5rem]',
+                      i % 2 === 0 ? 'ring-pink-mist/45' : 'ring-fresh-sky/45',
+                    ].join(' ')}
+                  >
                     {photo?.src ? (
                       <img
                         src={photo.src}

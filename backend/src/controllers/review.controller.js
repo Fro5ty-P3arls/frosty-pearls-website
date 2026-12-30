@@ -6,6 +6,7 @@ import {
   updateReview,
   deleteReview,
 } from '../services/review.service.js';
+import { kickSnapshotWorker } from '../services/snapshot.service.js';
 
 import {
   parsePublicListQuery,
@@ -49,6 +50,7 @@ export async function createPublicReview(req, res) {
     sort_order: 0,
   });
   const review = await createReview(fields);
+  kickSnapshotWorker('review:public-submit');
 
   res.status(201).json({
     success: true,
@@ -82,6 +84,7 @@ export async function adminGetReview(req, res) {
 export async function adminCreateReview(req, res) {
   const fields = validateCreateReview(req.body);
   const review = await createReview(fields);
+  kickSnapshotWorker('review:create');
 
   res.status(201).json({
     success: true,
@@ -93,6 +96,7 @@ export async function adminCreateReview(req, res) {
 export async function adminUpdateReview(req, res) {
   const fields = validateUpdateReview(req.body);
   const review = await updateReview(req.params.id, fields);
+  kickSnapshotWorker('review:update');
 
   res.status(200).json({
     success: true,
@@ -103,6 +107,7 @@ export async function adminUpdateReview(req, res) {
 
 export async function adminDeleteReview(req, res) {
   const result = await deleteReview(req.params.id);
+  kickSnapshotWorker('review:delete');
 
   res.status(200).json({
     success: true,

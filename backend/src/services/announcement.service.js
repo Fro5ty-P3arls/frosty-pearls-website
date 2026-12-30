@@ -1,6 +1,7 @@
-import { query } from '../config/db.js';
+import { query, withTransaction } from '../config/db.js';
 import { isValidUUID, assertValidDateRange } from '../utils/announcement.validation.js';
-import { deleteImage, uploadImage } from './cloudinary.service.js';
+import { deleteImage, deleteImageByUrl, uploadImage } from './cloudinary.service.js';
+import { enqueueSnapshotOutboxEvent } from './outbox.service.js';
 
 function createHttpError(message, statusCode) {
   const err = new Error(message);
@@ -137,34 +138,37 @@ export async function createAnnouncement(fields, imageFile) {
 
   const uploaded = imageFile
     ? await uploadImage({
-        buffer: imageFile.buffer,
-        mimetype: imageFile.mimetype,
-        size: imageFile.size,
-        originalname: imageFile.originalname,
-        folder: 'announcements',
-      })
+      buffer: imageFile.buffer,
+      mimetype: imageFile.mimetype,
+      size: imageFile.size,
+      originalname: imageFile.originalname,
+      folder: 'announcements',
+    })
     : null;
 
   try {
-    const { rows } = await query(
-      `INSERT INTO announcements
-         (title, message, cta_label, cta_url, image_url, is_active, start_at, expires_at, sort_order)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       RETURNING *;`,
-      [
-        title,
-        message,
-        cta_label,
-        cta_url,
-        uploaded?.secureUrl ?? null,
-        is_active,
-        start_at,
-        expires_at,
-        sort_order,
-      ]
-    );
+    return await withTransaction(async (client) => {
+      const { rows } = await client.query(
+        `INSERT INTO announcements
+           (title, message, cta_label, cta_url, image_url, is_active, start_at, expires_at, sort_order)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         RETURNING *;`,
+        [
+          title,
+          message,
+          cta_label,
+          cta_url,
+          uploaded?.secureUrl ?? null,
+          is_active,
+          start_at,
+          expires_at,
+          sort_order,
+        ]
+      );
 
-    return rows[0];
+      await enqueueSnapshotOutboxEvent(client, 'announcement:create');
+      return rows[0];
+    });
   } catch (error) {
     if (uploaded?.publicId) {
       await deleteImage(uploaded.publicId).catch((cleanupError) =>
@@ -192,12 +196,12 @@ export async function updateAnnouncement(id, fields, imageFile) {
 
   const uploaded = imageFile
     ? await uploadImage({
-        buffer: imageFile.buffer,
-        mimetype: imageFile.mimetype,
-        size: imageFile.size,
-        originalname: imageFile.originalname,
-        folder: 'announcements',
-      })
+      buffer: imageFile.buffer,
+      mimetype: imageFile.mimetype,
+      size: imageFile.size,
+      originalname: imageFile.originalname,
+      folder: 'announcements',
+    })
     : null;
 
   try {
@@ -230,14 +234,26 @@ export async function updateAnnouncement(id, fields, imageFile) {
     params.push(id);
     setClauses.push('updated_at = NOW()');
 
-    const { rows } = await query(
-      `UPDATE announcements SET ${setClauses.join(', ')} WHERE id = $${params.length} RETURNING *;`,
-      params
-    );
+    const updatedRow = await withTransaction(async (client) => {
+      const { rows } = await client.query(
+        `UPDATE announcements SET ${setClauses.join(', ')} WHERE id = $${params.length} RETURNING *;`,
+        params
+      );
+      if (rows.length === 0) throw createHttpError('Announcement not found.', 404);
+      await enqueueSnapshotOutboxEvent(client, 'announcement:update');
+      return rows[0];
+    });
 
-    if (rows.length === 0) throw createHttpError('Announcement not found.', 404);
+    if (imageFile && existing.image_url) {
+      await deleteImageByUrl(existing.image_url).catch((cleanupError) =>
+        console.error(
+          '[CLOUDINARY] Failed to delete old announcement image:',
+          cleanupError.message
+        )
+      );
+    }
 
-    return rows[0];
+    return updatedRow;
   } catch (error) {
     if (uploaded?.publicId) {
       await deleteImage(uploaded.publicId).catch((cleanupError) =>
@@ -256,14 +272,27 @@ export async function updateAnnouncement(id, fields, imageFile) {
 export async function softDeleteAnnouncement(id) {
   if (!isValidUUID(id)) throw createHttpError('Invalid announcement ID.', 400);
 
-  const { rows } = await query(
-    `DELETE FROM announcements
-     WHERE id = $1
-     RETURNING id, title;`,
-    [id]
-  );
+  const deleted = await withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `DELETE FROM announcements
+       WHERE id = $1
+       RETURNING id, title, image_url;`,
+      [id]
+    );
+    if (rows.length === 0) throw createHttpError('Announcement not found.', 404);
+    await enqueueSnapshotOutboxEvent(client, 'announcement:delete');
+    return rows[0];
+  });
 
-  if (rows.length === 0) throw createHttpError('Announcement not found.', 404);
-  return rows[0];
+  if (deleted.image_url) {
+    await deleteImageByUrl(deleted.image_url).catch((cleanupError) =>
+      console.error(
+        '[CLOUDINARY] Failed to delete announcement image:',
+        cleanupError.message
+      )
+    );
+  }
+
+  return { id: deleted.id, title: deleted.title };
 }
 

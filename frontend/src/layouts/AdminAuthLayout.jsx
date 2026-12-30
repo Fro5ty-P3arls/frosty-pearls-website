@@ -14,8 +14,8 @@ const SHOWCASE_IMAGES = [
 export default function AdminAuthLayout() {
     return (
         <div className="min-h-dvh bg-cream lg:grid lg:grid-cols-[1.04fr_1fr]">
-            {/* ---------- Desktop brand panel (Solid Yellow) ---------- */}
-            <aside className="hidden flex-col justify-between bg-honey p-10 lg:flex xl:p-14">
+            {/* ---------- Desktop brand panel (Vanilla Cream + Pink Mist / Fresh Sky) ---------- */}
+            <aside className="hidden flex-col justify-between border-r border-pink-mist/40 bg-cream p-10 lg:flex xl:p-14">
                 <div className="my-auto max-w-[460px]">
                     <img
                         src={logoMark}
@@ -23,7 +23,8 @@ export default function AdminAuthLayout() {
                         className="m-0 h-28 w-auto object-contain xl:h-32"
                     />
 
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-berry">
+                    <p className="inline-flex items-center gap-2 rounded-full bg-soft-pink px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-pink-rich">
+                        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-fresh-sky" />
                         Est. with a sweet tooth
                     </p>
 
@@ -60,7 +61,7 @@ export default function AdminAuthLayout() {
             {/* ---------- Form column (Mobile-first + Desktop right side) ---------- */}
             <div className="flex min-h-dvh flex-col bg-cream lg:min-h-0">
                 {/* Mobile header: logo only + Admin badge */}
-                <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-black/10 bg-honey px-4 py-1.5 lg:hidden">
+                <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-pink-mist/40 bg-cream px-4 py-1.5 lg:hidden">
                     <img
                         src={logoMark}
                         alt="Frosty Pearls"

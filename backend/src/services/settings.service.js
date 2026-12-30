@@ -1,4 +1,5 @@
-import { query } from '../config/db.js';
+import { query, withTransaction } from '../config/db.js';
+import { enqueueSnapshotOutboxEvent } from './outbox.service.js';
 
 function createHttpError(message, statusCode) {
   const err = new Error(message);
@@ -37,18 +38,21 @@ export async function getAdminSettings() {
 }
 
 export async function updateAdminSettings(fields) {
-  const { rows } = await query(
-    `UPDATE site_settings
-     SET show_prices = $1, updated_at = NOW()
-     WHERE id = 1
-     RETURNING id, show_prices, updated_at;`,
-    [fields.show_prices]
-  );
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `UPDATE site_settings
+       SET show_prices = $1, updated_at = NOW()
+       WHERE id = 1
+       RETURNING id, show_prices, updated_at;`,
+      [fields.show_prices]
+    );
 
-  if (rows.length === 0) {
-    throw createHttpError('Site settings are not initialized.', 404);
-  }
+    if (rows.length === 0) {
+      throw createHttpError('Site settings are not initialized.', 404);
+    }
 
-  return rows[0];
+    await enqueueSnapshotOutboxEvent(client, 'settings:update');
+    return rows[0];
+  });
 }
 

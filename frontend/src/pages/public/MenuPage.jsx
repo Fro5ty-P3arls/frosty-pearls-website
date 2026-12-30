@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { categoriesApi, productsApi } from '../../services/api';
+import { categoriesApi, productsApi, settingsApi } from '../../services/api';
+import { getCachedSnapshotSync } from '../../services/snapshotService';
 import { getOptimizedCloudinaryImageUrl } from '../../utils/cloudinaryImageUrl';
 
-/* Palette */
-const BERRY = '#D9468F';
-const MINT = '#E0F7FA';
-const AQUA = '#0891B2';
-const COCOA = '#2A1E1C';
-const COCOA_SOFT = '#6B5A55';
-const HAIRLINE = '#EFE3D6';
+/* Palette — Frosty Pearls Brand */
+const BERRY = '#B84C7D';
+const MINT = '#EFF9FE';
+const AQUA = '#40AADF';
+const COCOA = '#302A35';
+const COCOA_SOFT = '#544C5C';
+const HAIRLINE = '#EFE3EA';
 
 const PAGE_SIZE = 100;
 
@@ -91,6 +92,9 @@ export default function MenuPage() {
   const [status, setStatus] = useState('loading');
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
+  const [showPrices, setShowPrices] = useState(
+    () => getCachedSnapshotSync()?.settings?.show_prices ?? true
+  );
   const [activeId, setActiveId] = useState('');
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -125,11 +129,16 @@ export default function MenuPage() {
     const load = async () => {
       setStatus('loading');
       try {
-        const [categoryResponse, firstPage] = await Promise.all([
+        const [categoryResponse, firstPage, settingsRes] = await Promise.all([
           categoriesApi.list(),
           productsApi.list({ page: 1, limit: PAGE_SIZE, available: true }),
+          settingsApi.getPublic().catch(() => null),
         ]);
         if (cancelled) return;
+
+        if (typeof settingsRes?.data?.show_prices === 'boolean') {
+          setShowPrices(settingsRes.data.show_prices);
+        }
 
         let all = extractList(firstPage);
         const totalPages = Number(firstPage?.pagination?.totalPages) || 1;
@@ -384,14 +393,14 @@ export default function MenuPage() {
           </p>
         </header>
 
-        {/* Mobile / tablet: horizontal category bar */}
+        {/* Mobile / tablet: clean non-sticky segmented category rail */}
         {showNav && (
-          <div
-            className="sticky z-40 -mx-4 mt-6 border-b bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden"
-            style={{ top: 'var(--fp-menu-top, 60px)', borderColor: HAIRLINE }}
-          >
-            <nav aria-label="Menu categories">
-              <ul className="fp-menu-scroller flex snap-x gap-2 overflow-x-auto pb-0.5">
+          <div className="mt-6 mb-6 lg:hidden">
+            <nav
+              aria-label="Menu categories"
+              className="rounded-2xl border border-pink-mist/40 bg-soft-pink/75 p-2"
+            >
+              <ul className="fp-menu-scroller flex snap-x gap-2 overflow-x-auto">
                 {sections.map((section) => {
                   const isActive = activeId === section.id;
                   return (
@@ -400,14 +409,24 @@ export default function MenuPage() {
                         type="button"
                         onClick={() => scrollToSection(section.id)}
                         aria-current={isActive ? 'true' : undefined}
-                        className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-full border px-4 text-[13.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9468F] focus-visible:ring-offset-1"
-                        style={
+                        className={[
+                          'inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-3.5 text-[13.5px] font-semibold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-rich focus-visible:ring-offset-1',
                           isActive
-                            ? { backgroundColor: BERRY, borderColor: BERRY, color: '#FFFFFF' }
-                            : { backgroundColor: '#FFFFFF', borderColor: HAIRLINE, color: COCOA }
-                        }
+                            ? 'bg-pink-rich text-white shadow-xs'
+                            : 'bg-white text-ink hover:bg-soft-blue hover:text-sky-rich',
+                        ].join(' ')}
                       >
-                        {section.title}
+                        <span>{section.title}</span>
+                        <span
+                          className={[
+                            'rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none',
+                            isActive
+                              ? 'bg-white/20 text-white'
+                              : 'bg-cream text-ink-soft',
+                          ].join(' ')}
+                        >
+                          {section.items.length}
+                        </span>
                       </button>
                     </li>
                   );
@@ -418,41 +437,32 @@ export default function MenuPage() {
         )}
 
         {status === 'loading' && (
-          <div
-            aria-hidden="true"
-            className="sticky z-40 -mx-4 mt-6 border-b bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden"
-            style={{ top: 'var(--fp-menu-top, 60px)', borderColor: HAIRLINE }}
-          >
-            <ul className="fp-menu-scroller flex snap-x gap-2 overflow-x-auto pb-0.5">
-              {[20, 24, 16, 28].map((width, index) => (
-                <li key={index} className="snap-start">
-                  <div
-                    className="fp-menu-skeleton h-10 rounded-full"
-                    style={{ width: `${width * 4}px`, backgroundColor: '#F6F1E4' }}
-                  />
-                </li>
-              ))}
-            </ul>
+          <div aria-hidden="true" className="mt-6 mb-6 lg:hidden">
+            <div className="rounded-2xl border border-pink-mist/30 bg-soft-pink/60 p-2">
+              <ul className="fp-menu-scroller flex snap-x gap-2 overflow-x-auto">
+                {[20, 24, 16, 28].map((width, index) => (
+                  <li key={index} className="snap-start">
+                    <div
+                      className="fp-menu-skeleton h-10 rounded-xl bg-white/90"
+                      style={{ width: `${width * 4}px` }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         )}
 
         <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-10">
           {/* Desktop category rail placeholder keeps the product grid in its final column. */}
           {status === 'loading' && (
-            <aside
-              aria-hidden="true"
-              className="sticky hidden lg:block"
-              style={{ top: 'calc(var(--fp-menu-top, 60px) + 1.5rem)' }}
-            >
+            <aside aria-hidden="true" className="sticky top-6 hidden lg:block">
               <div
                 className="fp-menu-skeleton overflow-hidden rounded-2xl border bg-white"
                 style={{ borderColor: HAIRLINE }}
               >
-                <div
-                  className="flex h-[42px] items-center px-4"
-                  style={{ backgroundColor: '#F6F1E4' }}
-                >
-                  <span className="h-3 w-24 rounded" style={{ backgroundColor: HAIRLINE }} />
+                <div className="flex h-[42px] items-center bg-soft-pink px-4">
+                  <span className="h-3 w-24 rounded bg-pink-mist/50" />
                 </div>
                 <ul className="space-y-2 bg-white p-2.5">
                   {Array.from({ length: 5 }).map((_, index) => (
@@ -462,13 +472,10 @@ export default function MenuPage() {
                       style={{ borderColor: HAIRLINE }}
                     >
                       <span
-                        className="h-3 rounded"
-                        style={{
-                          width: `${44 + (index % 3) * 12}%`,
-                          backgroundColor: '#F6F1E4',
-                        }}
+                        className="h-3 rounded bg-cream"
+                        style={{ width: `${44 + (index % 3) * 12}%` }}
                       />
-                      <span className="h-2.5 w-4 rounded" style={{ backgroundColor: HAIRLINE }} />
+                      <span className="h-2.5 w-4 rounded bg-soft-blue" />
                     </li>
                   ))}
                 </ul>
@@ -478,22 +485,14 @@ export default function MenuPage() {
 
           {/* Desktop: vertical category rail */}
           {showNav && (
-            <aside
-              className="sticky hidden lg:block"
-              style={{ top: 'calc(var(--fp-menu-top, 60px) + 1.5rem)' }}
-            >
+            <aside className="sticky top-6 hidden lg:block">
               <nav aria-label="Menu categories">
-                <div className="overflow-hidden rounded-2xl border" style={{ borderColor: HAIRLINE }}>
-                  <p
-                    className="px-4 py-3 text-[11px] font-bold uppercase tracking-[0.16em]"
-                    style={{ backgroundColor: BERRY, color: '#FFFFFF' }}
-                  >
+                <div className="overflow-hidden rounded-2xl border border-pink-mist/50 bg-white shadow-xs">
+                  <p className="bg-pink-rich px-4 py-3 text-[11px] font-bold uppercase tracking-[0.16em] text-white">
                     All Categories
                   </p>
 
-                  <ul
-                    className="fp-menu-rail max-h-[calc(100vh-var(--fp-menu-top,60px)-6rem)] overflow-y-auto bg-white p-2.5"
-                  >
+                  <ul className="fp-menu-rail max-h-[calc(100vh-6rem)] space-y-1.5 overflow-y-auto bg-white p-2.5">
                     {sections.map((section) => {
                       const isActive = activeId === section.id;
                       return (
@@ -505,17 +504,21 @@ export default function MenuPage() {
                             }}
                             onClick={() => scrollToSection(section.id)}
                             aria-current={isActive ? 'true' : undefined}
-                            className="flex w-full items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-left text-[14px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9468F] focus-visible:ring-offset-1"
-                            style={
+                            className={[
+                              'flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-[14px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-rich focus-visible:ring-offset-1',
                               isActive
-                                ? { backgroundColor: BERRY, borderColor: BERRY, color: '#FFFFFF' }
-                                : { backgroundColor: '#FFFFFF', borderColor: HAIRLINE, color: COCOA }
-                            }
+                                ? 'bg-soft-pink text-pink-rich'
+                                : 'text-ink hover:bg-soft-blue hover:text-sky-rich',
+                            ].join(' ')}
                           >
                             <span className="truncate">{section.title}</span>
                             <span
-                              className="shrink-0 text-[11px] font-medium"
-                              style={{ color: isActive ? 'rgba(255,255,255,0.8)' : COCOA_SOFT }}
+                              className={[
+                                'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold',
+                                isActive
+                                  ? 'bg-pink-rich text-white'
+                                  : 'bg-cream text-ink-soft',
+                              ].join(' ')}
                             >
                               {section.items.length}
                             </span>
@@ -631,6 +634,7 @@ export default function MenuPage() {
                       <ProductCard
                         key={product?.id ?? product?.slug}
                         product={product}
+                        showPrices={showPrices}
                         onOpen={rememberPosition}
                       />
                     ))}
@@ -668,12 +672,12 @@ export default function MenuPage() {
 
 /* ------------------------------------------------------------ product card */
 
-function ProductCard({ product, onOpen }) {
+function ProductCard({ product, onOpen, showPrices = true }) {
   const [failed, setFailed] = useState(false);
 
   const name = typeof product?.name === 'string' ? product.name.trim() : '';
   const description = typeof product?.description === 'string' ? product.description.trim() : '';
-  const price = formatPrice(product);
+  const price = showPrices ? formatPrice(product) : '';
   const badge = getBadge(product);
   const tags = getTags(product);
   const image = typeof product?.image_url === 'string' ? product.image_url.trim() : '';

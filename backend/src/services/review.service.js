@@ -1,5 +1,6 @@
-import { query } from '../config/db.js';
+import { query, withTransaction } from '../config/db.js';
 import { isValidUUID } from '../utils/review.validation.js';
+import { enqueueSnapshotOutboxEvent } from './outbox.service.js';
 
 function createHttpError(message, statusCode) {
   const err = new Error(message);
@@ -138,25 +139,27 @@ export async function createReview(fields) {
     sort_order,
   } = fields;
 
-  const { rows } = await query(
-    `INSERT INTO reviews
-       (customer_name, review_text, rating, source, external_review_id,
-        is_published, is_featured, sort_order)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-     RETURNING *;`,
-    [
-      customer_name,
-      review_text,
-      rating,
-      source,
-      external_review_id,
-      is_published,
-      is_featured,
-      sort_order,
-    ]
-  );
-
-  return rows[0];
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `INSERT INTO reviews
+         (customer_name, review_text, rating, source, external_review_id,
+          is_published, is_featured, sort_order)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING *;`,
+      [
+        customer_name,
+        review_text,
+        rating,
+        source,
+        external_review_id,
+        is_published,
+        is_featured,
+        sort_order,
+      ]
+    );
+    await enqueueSnapshotOutboxEvent(client, 'review:create');
+    return rows[0];
+  });
 }
 
 // ─────────────────────────── UPDATE ───────────────────────────────────
@@ -188,13 +191,15 @@ export async function updateReview(id, fields) {
   params.push(id);
   setClauses.push('updated_at = NOW()');
 
-  const { rows } = await query(
-    `UPDATE reviews SET ${setClauses.join(', ')} WHERE id = $${params.length} RETURNING *;`,
-    params
-  );
-
-  if (rows.length === 0) throw createHttpError('Review not found.', 404);
-  return rows[0];
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `UPDATE reviews SET ${setClauses.join(', ')} WHERE id = $${params.length} RETURNING *;`,
+      params
+    );
+    if (rows.length === 0) throw createHttpError('Review not found.', 404);
+    await enqueueSnapshotOutboxEvent(client, 'review:update');
+    return rows[0];
+  });
 }
 
 // ─────────────────────────── DELETE ───────────────────────────────────
@@ -202,14 +207,16 @@ export async function updateReview(id, fields) {
 export async function deleteReview(id) {
   if (!isValidUUID(id)) throw createHttpError('Invalid review ID.', 400);
 
-  const { rows } = await query(
-    `DELETE FROM reviews
-     WHERE id = $1
-     RETURNING id, customer_name;`,
-    [id]
-  );
-
-  if (rows.length === 0) throw createHttpError('Review not found.', 404);
-  return rows[0];
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `DELETE FROM reviews
+       WHERE id = $1
+       RETURNING id, customer_name;`,
+      [id]
+    );
+    if (rows.length === 0) throw createHttpError('Review not found.', 404);
+    await enqueueSnapshotOutboxEvent(client, 'review:delete');
+    return rows[0];
+  });
 }
 

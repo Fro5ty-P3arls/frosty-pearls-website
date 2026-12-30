@@ -2,17 +2,19 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { reviewsApi } from '../../services/api';
 
 /* Palette */
-const CREAM = '#FFFBEB';
-const BERRY = '#D9468F';
-const MINT = '#E0F7FA';
-const AQUA = '#0891B2';
-const COCOA = '#2A1E1C';
-const COCOA_SOFT = '#6B5A55';
+/* Palette — Frosty Pearls Brand */
+const CREAM = '#FDF1F7';
+const BERRY = '#B84C7D';
+const MINT = '#EFF9FE';
+const AQUA = '#40AADF';
+const COCOA = '#302A35';
+const COCOA_SOFT = '#544C5C';
 const GOLD = '#FFC83D';
-const HAIRLINE = '#EFE3D6';
+const HAIRLINE = '#EFE3EA';
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
+const REVIEWS_BATCH_SIZE = 20;
 
 const NAME_MAX = 100;
 const MESSAGE_MAX = 1000;
@@ -25,12 +27,28 @@ const PAGE_STYLES = `
 }
 @keyframes fp-rp-spin { to { transform: rotate(360deg); } }
 .fp-rp-spinner { animation: fp-rp-spin 0.7s linear infinite; }
+@keyframes fp-rp-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+  }
+}
+.fp-rp-card-in {
+  animation: fp-rp-card-in 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation-delay: calc(var(--batch-idx, 0) * 28ms);
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .fp-rp-scroll { scroll-behavior: smooth; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fp-rp-skeleton, .fp-rp-spinner { animation: none !important; }
+  .fp-rp-skeleton, .fp-rp-spinner, .fp-rp-card-in { animation: none !important; }
   html { scroll-behavior: auto !important; }
 }
 `;
@@ -96,6 +114,7 @@ function Stars({ value = 0, className = 'h-4 w-4', label }) {
 export default function ReviewsPage({ submitReview }) {
   const [status, setStatus] = useState('loading');
   const [reviews, setReviews] = useState([]);
+  const [visibleCount, setVisibleCount] = useState(REVIEWS_BATCH_SIZE);
   const [reloadKey, setReloadKey] = useState(0);
 
   const headingId = useId();
@@ -421,11 +440,34 @@ export default function ReviewsPage({ submitReview }) {
           )}
 
           {status === 'ready' && reviews.length > 0 && (
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-              {reviews.map((review, index) => (
-                <ReviewCard key={review?.id ?? index} review={review} />
-              ))}
-            </ul>
+            <>
+              <ul className="mt-8 columns-1 gap-4 space-y-4 sm:columns-2 sm:gap-5 sm:space-y-5 lg:columns-3">
+                {reviews.slice(0, visibleCount).map((review, index) => (
+                  <ReviewCard
+                    key={review?.id ?? index}
+                    review={review}
+                    batchIndex={index % REVIEWS_BATCH_SIZE}
+                  />
+                ))}
+              </ul>
+
+              <div className="mt-8 flex flex-col items-center gap-3">
+                <p className="text-[12.5px] font-medium" style={{ color: COCOA_SOFT }}>
+                  Showing {Math.min(visibleCount, reviews.length)} of {reviews.length} published{' '}
+                  {reviews.length === 1 ? 'review' : 'reviews'}
+                </p>
+
+                {visibleCount < reviews.length && (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((prev) => prev + REVIEWS_BATCH_SIZE)}
+                    className="inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-pink-mist/70 bg-soft-pink px-7 text-[14px] font-bold text-pink-rich shadow-xs transition-all hover:bg-pink-rich hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-rich focus-visible:ring-offset-2"
+                  >
+                    View more ({Math.min(REVIEWS_BATCH_SIZE, reviews.length - visibleCount)} more)
+                  </button>
+                )}
+              </div>
+            </>
           )}
         </section>
       </div>
@@ -435,7 +477,7 @@ export default function ReviewsPage({ submitReview }) {
 
 /* ------------------------------------------------------------------- cards */
 
-function ReviewCard({ review }) {
+function ReviewCard({ review, batchIndex = 0 }) {
   const name = typeof review?.customer_name === 'string' ? review.customer_name.trim() : '';
   const body = typeof review?.review_text === 'string' ? review.review_text.trim() : '';
   const rating = toRating(review?.rating);
@@ -443,8 +485,8 @@ function ReviewCard({ review }) {
 
   return (
     <li
-      className="flex h-full flex-col rounded-2xl border bg-white p-5 shadow-[0_12px_30px_-26px_rgba(42,30,28,0.55)] sm:p-6"
-      style={{ borderColor: HAIRLINE }}
+      className="fp-rp-card-in flex break-inside-avoid flex-col rounded-2xl border bg-white p-5 shadow-[0_12px_30px_-26px_rgba(42,30,28,0.55)] sm:p-6"
+      style={{ borderColor: HAIRLINE, '--batch-idx': batchIndex }}
     >
       <div className="flex items-start justify-between gap-3">
         <span style={{ color: GOLD }}>

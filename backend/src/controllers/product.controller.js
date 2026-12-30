@@ -9,6 +9,7 @@ import {
   setProductAvailability,
   setProductFeatured,
 } from '../services/product.service.js';
+import { kickSnapshotWorker } from '../services/snapshot.service.js';
 
 import {
   parsePublicListQuery,
@@ -77,6 +78,7 @@ export async function adminGetProduct(req, res) {
 export async function adminCreateProduct(req, res) {
   const fields = validateCreateProduct(req.body);
   const product = await createProduct(fields, req.file || null);
+  kickSnapshotWorker('product:create');
 
   res.status(201).json({
     success: true,
@@ -88,6 +90,7 @@ export async function adminCreateProduct(req, res) {
 export async function adminUpdateProduct(req, res) {
   const fields = validateUpdateProduct(req.body);
   const product = await updateProduct(req.params.id, fields, req.file || null);
+  kickSnapshotWorker('product:update');
 
   res.status(200).json({
     success: true,
@@ -98,6 +101,7 @@ export async function adminUpdateProduct(req, res) {
 
 export async function adminDeleteProduct(req, res) {
   const result = await softDeleteProduct(req.params.id);
+  kickSnapshotWorker('product:delete');
 
   res.status(200).json({
     success: true,
@@ -109,6 +113,7 @@ export async function adminDeleteProduct(req, res) {
 export async function adminSetAvailability(req, res) {
   const isAvailable = validateBooleanField(req.body?.isAvailable, 'isAvailable');
   const result = await setProductAvailability(req.params.id, isAvailable);
+  kickSnapshotWorker('product:availability');
 
   res.status(200).json({
     success: true,
@@ -120,6 +125,7 @@ export async function adminSetAvailability(req, res) {
 export async function adminSetFeatured(req, res) {
   const isFeatured = validateBooleanField(req.body?.isFeatured, 'isFeatured');
   const result = await setProductFeatured(req.params.id, isFeatured);
+  kickSnapshotWorker('product:featured');
 
   res.status(200).json({
     success: true,

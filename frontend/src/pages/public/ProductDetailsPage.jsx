@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { productsApi } from '../../services/api';
+import { productsApi, settingsApi } from '../../services/api';
+import { getCachedSnapshotSync } from '../../services/snapshotService';
 import { getOptimizedCloudinaryImageUrl } from '../../utils/cloudinaryImageUrl';
 
 /* Palette */
-const BERRY = '#D9468F';
-const MINT = '#E0F7FA';
-const AQUA = '#0891B2';
-const COCOA = '#2A1E1C';
-const COCOA_SOFT = '#6B5A55';
-const HAIRLINE = '#EFE3D6';
-const CREAM = '#FFFBEB';
+/* Palette — Frosty Pearls Brand */
+const BERRY = '#B84C7D';
+const MINT = '#EFF9FE';
+const AQUA = '#40AADF';
+const COCOA = '#302A35';
+const COCOA_SOFT = '#544C5C';
+const HAIRLINE = '#EFE3EA';
 
 /** Shared with the Menu page so "Back to Menu" can restore the exact position. */
 const MENU_STATE_KEY = 'fp:menu:state';
@@ -91,6 +92,9 @@ export default function ProductDetailsPage() {
 
   const [status, setStatus] = useState('loading');
   const [product, setProduct] = useState(null);
+  const [showPrices, setShowPrices] = useState(
+    () => getCachedSnapshotSync()?.settings?.show_prices ?? true
+  );
   const [related, setRelated] = useState([]);
   const [activeImage, setActiveImage] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
@@ -105,8 +109,15 @@ export default function ProductDetailsPage() {
 
     const load = async () => {
       try {
-        const response = await productsApi.getByIdentifier(identifier);
+        const [response, settingsRes] = await Promise.all([
+          productsApi.getByIdentifier(identifier),
+          settingsApi.getPublic().catch(() => null),
+        ]);
         if (cancelled) return;
+
+        if (typeof settingsRes?.data?.show_prices === 'boolean') {
+          setShowPrices(settingsRes.data.show_prices);
+        }
 
         const found = response?.data ?? response;
         if (!found || !text(found.name)) {
@@ -211,7 +222,7 @@ export default function ProductDetailsPage() {
   const images = useMemo(() => getImages(product), [product]);
   const tags = useMemo(() => getTags(product), [product]);
   const badge = getBadge(product);
-  const price = formatPrice(product);
+  const price = showPrices ? formatPrice(product) : '';
 
   const categoryName = text(product?.category_name);
   const categorySlug = text(product?.category_slug);
@@ -231,10 +242,10 @@ export default function ProductDetailsPage() {
     return product.variants
       .map((variant) => ({
         label: text(variant?.label) || text(variant?.name) || text(variant?.size),
-        price: formatPrice(variant),
+        price: showPrices ? formatPrice(variant) : '',
       }))
       .filter((variant) => variant.label);
-  }, [product]);
+  }, [product, showPrices]);
 
   /* ------------------------------------------------------------- render */
 
@@ -548,7 +559,7 @@ export default function ProductDetailsPage() {
             <ul className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
               {related.map((item) => (
                 <li key={item?.id ?? item?.slug}>
-                  <RelatedCard product={item} />
+                  <RelatedCard product={item} showPrices={showPrices} />
                 </li>
               ))}
             </ul>
@@ -561,13 +572,13 @@ export default function ProductDetailsPage() {
 
 /* --------------------------------------------------------- related card */
 
-function RelatedCard({ product }) {
+function RelatedCard({ product, showPrices = true }) {
   const [failed, setFailed] = useState(false);
 
   const name = text(product?.name);
   const image = text(product?.image_url);
   const slug = text(product?.slug);
-  const price = formatPrice(product);
+  const price = showPrices ? formatPrice(product) : '';
   const badge = getBadge(product);
 
   const shell =

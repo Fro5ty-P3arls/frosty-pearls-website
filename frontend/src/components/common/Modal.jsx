@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 
+let openModalCount = 0;
+
 export default function Modal({
     open,
     onClose,
@@ -21,8 +23,10 @@ export default function Modal({
     useEffect(() => {
         if (!open) return undefined;
 
-        const previousOverflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
+        if (openModalCount === 0) {
+            document.body.style.overflow = 'hidden';
+        }
+        openModalCount += 1;
 
         const handleKeyDown = (event) => {
             if (event.key === 'Escape') onCloseRef.current?.();
@@ -39,7 +43,10 @@ export default function Modal({
         return () => {
             window.clearTimeout(focusTimer);
             document.removeEventListener('keydown', handleKeyDown);
-            document.body.style.overflow = previousOverflow;
+            openModalCount = Math.max(0, openModalCount - 1);
+            if (openModalCount === 0) {
+                document.body.style.overflow = '';
+            }
         };
     }, [open]);
 

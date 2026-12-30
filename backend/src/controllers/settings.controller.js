@@ -4,6 +4,7 @@ import {
   updateAdminSettings,
 } from '../services/settings.service.js';
 import { validateUpdateSettings } from '../utils/settings.validation.js';
+import { kickSnapshotWorker } from '../services/snapshot.service.js';
 
 // ─── PUBLIC ───────────────────────────────────────────────────────────
 
@@ -32,6 +33,7 @@ export async function fetchAdminSettings(req, res) {
 export async function adminUpdateSettings(req, res) {
   const fields = validateUpdateSettings(req.body);
   const settings = await updateAdminSettings(fields);
+  kickSnapshotWorker('settings:update');
 
   res.status(200).json({
     success: true,

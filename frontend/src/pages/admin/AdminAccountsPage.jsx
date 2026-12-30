@@ -461,7 +461,7 @@ export default function AdminAccountsPage() {
                                     </div>
                                 </div>
 
-                                {isOwner && account.role !== 'owner' ? (
+                                {isOwner && !isCurrent ? (
                                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                                         {account.is_active ? (
                                             <button
@@ -494,13 +494,15 @@ export default function AdminAccountsPage() {
                                         <button
                                             type="button"
                                             onClick={() => setPending({ kind: 'delete', account })}
-                                            disabled={blockDeactivate}
+                                            disabled={blockDeactivate || account.role === 'owner'}
                                             title={
                                                 isCurrent
                                                     ? 'You cannot delete your own account.'
-                                                    : isLastActive
-                                                        ? 'At least one administrator must stay active.'
-                                                        : undefined
+                                                    : account.role === 'owner'
+                                                        ? 'Owner accounts cannot be deleted.'
+                                                        : isLastActive
+                                                            ? 'At least one administrator must stay active.'
+                                                            : undefined
                                             }
                                             className="h-11 w-full rounded-xl border border-danger-line bg-white text-[12.5px] font-bold text-danger transition hover:bg-danger-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-berry disabled:cursor-not-allowed disabled:border-line-strong disabled:text-ink-faint disabled:hover:bg-white"
                                         >

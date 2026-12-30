@@ -233,7 +233,7 @@ export default function CategoriesPage() {
             return `“${pending.record.name}” still has ${assigned} product${assigned === 1 ? '' : 's'} assigned to it. The backend will not let you delete a category while products are still assigned — move those products to another category first.`;
         }
 
-        return `Delete “${pending.record.name}”? It will be deactivated and hidden from the website. This can be reversed later.`;
+        return `Delete “${pending.record.name}”? This will permanently delete the category and its image. This action cannot be undone.`;
     }
 
     const confirmTone = pending?.kind === 'delete' ? 'danger' : 'default';

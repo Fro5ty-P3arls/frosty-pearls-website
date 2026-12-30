@@ -2,14 +2,14 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { galleryApi } from '../../services/api';
 import { getOptimizedCloudinaryImageUrl } from '../../utils/cloudinaryImageUrl';
 
-/* Palette */
-const BERRY = '#D9468F';
-const MINT = '#E0F7FA';
-const AQUA = '#0891B2';
-const COCOA = '#2A1E1C';
-const COCOA_SOFT = '#6B5A55';
-const HAIRLINE = '#EFE3D6';
-const PEACH = '#F3D1B9';
+/* Palette — Frosty Pearls Brand */
+const BERRY = '#B84C7D';
+const MINT = '#EFF9FE';
+const AQUA = '#40AADF';
+const COCOA = '#302A35';
+const COCOA_SOFT = '#544C5C';
+const HAIRLINE = '#EFE3EA';
+const PEACH = '#FDF1F7';
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 3;

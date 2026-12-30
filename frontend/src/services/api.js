@@ -1,12 +1,28 @@
-import { apiClient, getPublicApiCache, toFormData } from './apiClient';
+import { apiClient, toFormData } from './apiClient';
+import {
+  appendPublishedReviewToSnapshotCache,
+  filterProducts,
+  getCachedSnapshotSync,
+  getPublicSnapshot,
+  paginateItems,
+} from './snapshotService';
 
 /**
- * Health check endpoints
+ * Health check endpoints (Admin / Diagnostics)
  */
 export const healthApi = {
   check: (options) => apiClient.get('/api/health', options),
   checkDb: (options) => apiClient.get('/api/health/db', options),
   checkCloudinary: (options) => apiClient.get('/api/health/cloudinary', options),
+};
+
+/**
+ * Static Public Snapshot Admin API
+ */
+export const snapshotApi = {
+  getStatus: (options) => apiClient.get('/api/snapshot/admin/status', options),
+  publishNow: (options) => apiClient.post('/api/snapshot/admin/publish', {}, options),
+  retryFailed: (options) => apiClient.post('/api/snapshot/admin/retry', {}, options),
 };
 
 /**
@@ -22,11 +38,6 @@ export const authApi = {
   getSession: (options) =>
     apiClient.get('/api/auth/get-session', options),
 
-  /**
-   * Custom wrapper endpoint that pre-checks the email exists as an active admin
-   * before forwarding to Better Auth's password-reset flow.
-   * Returns 400 { message: "The entered email is invalid." } for unknown emails.
-   */
   forgotPassword: ({ email, redirectTo }, options) =>
     apiClient.post('/api/auth-ext/forgot-password', { email, redirectTo }, options),
 
@@ -53,17 +64,35 @@ export const dashboardApi = {
 };
 
 /**
- * Products API (public + admin)
+ * Products API (public reads from static CDN snapshot; admin writes/reads via Render)
  */
 export const productsApi = {
-  // Public
-  list: (params, options) =>
-    apiClient.get('/api/products', { ...options, params }),
+  // Public (Snapshot-backed)
+  list: async (params = {}, options = {}) => {
+    const snapshot = await getPublicSnapshot(options);
+    const filtered = filterProducts(snapshot.products, params);
+    return paginateItems(filtered, params);
+  },
 
-  getCachedList: (params) => getPublicApiCache('/api/products', params),
+  getCachedList: (params = {}) => {
+    const snapshot = getCachedSnapshotSync();
+    if (!snapshot) return null;
+    return paginateItems(filterProducts(snapshot.products, params), params);
+  },
 
-  getByIdentifier: (identifier, options) =>
-    apiClient.get(`/api/products/${encodeURIComponent(identifier)}`, options),
+  getByIdentifier: async (identifier, options = {}) => {
+    const snapshot = await getPublicSnapshot(options);
+    const key = String(identifier || '').trim().toLowerCase();
+    const match = snapshot.products.find(
+      (p) => String(p.id || '').toLowerCase() === key || String(p.slug || '').toLowerCase() === key
+    );
+    if (!match) {
+      const err = new Error('Product not found.');
+      err.status = 404;
+      throw err;
+    }
+    return { success: true, data: match };
+  },
 
   // Admin
   adminList: (params, options) =>
@@ -89,15 +118,28 @@ export const productsApi = {
 };
 
 /**
- * Categories API (public + admin)
+ * Categories API (public reads from static CDN snapshot; admin writes/reads via Render)
  */
 export const categoriesApi = {
-  // Public
-  list: (params, options) =>
-    apiClient.get('/api/categories', { ...options, params }),
+  // Public (Snapshot-backed)
+  list: async (params = {}, options = {}) => {
+    const snapshot = await getPublicSnapshot(options);
+    return paginateItems(snapshot.categories, params);
+  },
 
-  getByIdentifier: (identifier, options) =>
-    apiClient.get(`/api/categories/${encodeURIComponent(identifier)}`, options),
+  getByIdentifier: async (identifier, options = {}) => {
+    const snapshot = await getPublicSnapshot(options);
+    const key = String(identifier || '').trim().toLowerCase();
+    const match = snapshot.categories.find(
+      (c) => String(c.id || '').toLowerCase() === key || String(c.slug || '').toLowerCase() === key
+    );
+    if (!match) {
+      const err = new Error('Category not found.');
+      err.status = 404;
+      throw err;
+    }
+    return { success: true, data: match };
+  },
 
   // Admin
   adminList: (params, options) =>
@@ -117,15 +159,25 @@ export const categoriesApi = {
 };
 
 /**
- * Announcements API (public + admin)
+ * Announcements API (public reads from static CDN snapshot; admin writes/reads via Render)
  */
 export const announcementsApi = {
-  // Public
-  list: (params, options) =>
-    apiClient.get('/api/announcements', { ...options, params }),
+  // Public (Snapshot-backed)
+  list: async (params = {}, options = {}) => {
+    const snapshot = await getPublicSnapshot(options);
+    return paginateItems(snapshot.announcements, params);
+  },
 
-  getById: (id, options) =>
-    apiClient.get(`/api/announcements/${id}`, options),
+  getById: async (id, options = {}) => {
+    const snapshot = await getPublicSnapshot(options);
+    const match = snapshot.announcements.find((a) => String(a.id) === String(id));
+    if (!match) {
+      const err = new Error('Announcement not found.');
+      err.status = 404;
+      throw err;
+    }
+    return { success: true, data: match };
+  },
 
   // Admin
   adminList: (params, options) =>
@@ -145,12 +197,14 @@ export const announcementsApi = {
 };
 
 /**
- * Gallery API (public + admin)
+ * Gallery API (public reads from static CDN snapshot; admin writes/reads via Render)
  */
 export const galleryApi = {
-  // Public
-  list: (params, options) =>
-    apiClient.get('/api/gallery', { ...options, params }),
+  // Public (Snapshot-backed)
+  list: async (params = {}, options = {}) => {
+    const snapshot = await getPublicSnapshot(options);
+    return paginateItems(snapshot.gallery, params);
+  },
 
   // Admin
   adminList: (params, options) =>
@@ -170,12 +224,28 @@ export const galleryApi = {
 };
 
 /**
- * Reviews API (public + admin)
+ * Reviews API (public reads from static CDN snapshot; submissions & admin via Render)
  */
 export const reviewsApi = {
-  // Public
-  list: (params, options) =>
-    apiClient.get('/api/reviews', { ...options, params }),
+  // Public (Snapshot-backed)
+  list: async (params = {}, options = {}) => {
+    const snapshot = await getPublicSnapshot(options);
+    let list = snapshot.reviews;
+    if (params.featured !== undefined && params.featured !== null) {
+      const want = String(params.featured) === 'true' || params.featured === true;
+      list = list.filter((r) => Boolean(r.is_featured) === want);
+    }
+    return paginateItems(list, params);
+  },
+
+  // Public submission (writes to Render + updates local snapshot cache)
+  submit: async (data, options) => {
+    const response = await apiClient.post('/api/reviews', data, options);
+    if (response?.data) {
+      appendPublishedReviewToSnapshotCache(response.data);
+    }
+    return response;
+  },
 
   // Admin
   adminList: (params, options) =>
@@ -183,9 +253,6 @@ export const reviewsApi = {
 
   adminGet: (id, options) =>
     apiClient.get(`/api/reviews/admin/${id}`, options),
-
-  submit: (data, options) =>
-    apiClient.post('/api/reviews', data, options),
 
   create: (data, options) =>
     apiClient.post('/api/reviews/admin', data, options),
@@ -198,16 +265,20 @@ export const reviewsApi = {
 };
 
 /**
- * Site Settings API (public + admin)
+ * Site Settings API (public reads from static CDN snapshot; admin via Render)
  */
 export const settingsApi = {
-  getPublic: (options) => apiClient.get('/api/settings', options),
+  getPublic: async (options = {}) => {
+    const snapshot = await getPublicSnapshot(options);
+    return { success: true, data: snapshot.settings };
+  },
   getAdmin: (options) => apiClient.get('/api/settings/admin', options),
   update: (data, options) => apiClient.patch('/api/settings/admin', data, options),
 };
 
 export const api = {
   health: healthApi,
+  snapshot: snapshotApi,
   auth: authApi,
   admin: adminApi,
   dashboard: dashboardApi,
@@ -220,4 +291,3 @@ export const api = {
 };
 
 export default api;
-

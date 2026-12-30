@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import AnnouncementBar from '../components/public/AnnouncementBar';
 import PublicHeader from '../components/public/PublicHeader';
 import PublicFooter from '../components/public/PublicFooter';
 
@@ -16,8 +15,7 @@ export default function PublicLayout() {
     }, [location.key, location.hash, location.state]);
 
     return (
-        <div className="flex min-h-screen flex-col bg-white">
-            <AnnouncementBar />
+        <div className="flex min-h-screen flex-col overflow-x-clip bg-white">
             <PublicHeader
                 isMobileMenuOpen={isMobileMenuOpen}
                 onToggleMobileMenu={() => setIsMobileMenuOpen((prev) => !prev)}

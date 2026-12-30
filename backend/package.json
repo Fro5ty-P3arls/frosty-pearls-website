@@ -10,7 +10,8 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "setup:admin": "node src/scripts/seedAdmin.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "snapshot:publish": "node src/scripts/publishSnapshot.js",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "@emailjs/nodejs": "^5.0.2",

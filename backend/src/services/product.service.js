@@ -1,5 +1,6 @@
-import { query, pool } from '../config/db.js';
+import { query, pool, withTransaction } from '../config/db.js';
 import { uploadImage, deleteImage } from './cloudinary.service.js';
+import { enqueueSnapshotOutboxEvent } from './outbox.service.js';
 import { generateSlug, isValidUUID } from '../utils/product.validation.js';
 
 function createHttpError(message, statusCode) {
@@ -239,9 +240,10 @@ export async function createProduct(fields, imageFile) {
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
        RETURNING *;`,
       [category_id, name, slug, description ?? null, price, price_label ?? null, price_tag ?? null,
-       imageUrl, cloudinaryPublicId, tags, is_available, is_active, is_featured, sort_order]
+        imageUrl, cloudinaryPublicId, tags, is_available, is_active, is_featured, sort_order]
     );
 
+    await enqueueSnapshotOutboxEvent(client, 'product:create');
     await client.query('COMMIT');
     return rows[0];
   } catch (err) {
@@ -331,6 +333,7 @@ export async function updateProduct(id, fields, imageFile) {
       throw createHttpError('Product not found.', 404);
     }
 
+    await enqueueSnapshotOutboxEvent(client, 'product:update');
     await client.query('COMMIT');
 
     // DB succeeded — now safely delete the OLD image if it was replaced
@@ -361,14 +364,16 @@ export async function updateProduct(id, fields, imageFile) {
 export async function softDeleteProduct(id) {
   if (!isValidUUID(id)) throw createHttpError('Invalid product ID.', 400);
 
-  const { rows } = await query(
-    `DELETE FROM products WHERE id = $1 RETURNING id, name, cloudinary_public_id;`,
-    [id]
-  );
+  const deleted = await withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `DELETE FROM products WHERE id = $1 RETURNING id, name, cloudinary_public_id;`,
+      [id]
+    );
+    if (rows.length === 0) throw createHttpError('Product not found.', 404);
+    await enqueueSnapshotOutboxEvent(client, 'product:delete');
+    return rows[0];
+  });
 
-  if (rows.length === 0) throw createHttpError('Product not found.', 404);
-
-  const deleted = rows[0];
   if (deleted.cloudinary_public_id) {
     await deleteImage(deleted.cloudinary_public_id).catch((e) =>
       console.error('[CLOUDINARY] Failed to delete product image:', e.message)
@@ -383,24 +388,28 @@ export async function softDeleteProduct(id) {
 export async function setProductAvailability(id, isAvailable) {
   if (!isValidUUID(id)) throw createHttpError('Invalid product ID.', 400);
 
-  const { rows } = await query(
-    `UPDATE products SET is_available = $1, updated_at = NOW() WHERE id = $2 AND is_active = true RETURNING id, name, is_available;`,
-    [isAvailable, id]
-  );
-
-  if (rows.length === 0) throw createHttpError('Active product not found.', 404);
-  return rows[0];
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `UPDATE products SET is_available = $1, updated_at = NOW() WHERE id = $2 AND is_active = true RETURNING id, name, is_available;`,
+      [isAvailable, id]
+    );
+    if (rows.length === 0) throw createHttpError('Active product not found.', 404);
+    await enqueueSnapshotOutboxEvent(client, 'product:availability');
+    return rows[0];
+  });
 }
 
 export async function setProductFeatured(id, isFeatured) {
   if (!isValidUUID(id)) throw createHttpError('Invalid product ID.', 400);
 
-  const { rows } = await query(
-    `UPDATE products SET is_featured = $1, updated_at = NOW() WHERE id = $2 AND is_active = true RETURNING id, name, is_featured;`,
-    [isFeatured, id]
-  );
-
-  if (rows.length === 0) throw createHttpError('Active product not found.', 404);
-  return rows[0];
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `UPDATE products SET is_featured = $1, updated_at = NOW() WHERE id = $2 AND is_active = true RETURNING id, name, is_featured;`,
+      [isFeatured, id]
+    );
+    if (rows.length === 0) throw createHttpError('Active product not found.', 404);
+    await enqueueSnapshotOutboxEvent(client, 'product:featured');
+    return rows[0];
+  });
 }
 

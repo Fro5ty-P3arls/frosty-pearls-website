@@ -1,6 +1,7 @@
 import { env } from './config/env.js';
 import app from './app.js';
 import { testDatabaseConnection, closePool } from './config/db.js';
+import { startSnapshotWorker, stopSnapshotWorker } from './services/snapshot.service.js';
 
 let server;
 let isShuttingDown = false;
@@ -18,6 +19,7 @@ async function shutdown(signal, exitCode = 0) {
   forceExitTimer.unref();
 
   try {
+    stopSnapshotWorker();
     if (server) {
       await new Promise((resolve, reject) => {
         server.close((err) => {
@@ -65,6 +67,7 @@ async function startServer() {
   try {
     await testDatabaseConnection();
     console.log('[DB] Connected to Neon PostgreSQL successfully.');
+    startSnapshotWorker();
   } catch (err) {
     console.error(
       '[DB] Initial Neon PostgreSQL connection failed:',
