@@ -412,8 +412,16 @@ export async function getSnapshotPublishStatus() {
   const s = stateRes.rows[0] || {};
   const c = countsRes.rows[0] || { pending_count: 0, processing_count: 0, failed_count: 0 };
 
+  let effectiveStatus = s.status || 'idle';
+  if (effectiveStatus === 'publishing' && !workerRunning) {
+    const attemptAgeMs = s.last_attempt_at ? Date.now() - new Date(s.last_attempt_at).getTime() : Infinity;
+    if (attemptAgeMs > 60_000) {
+      effectiveStatus = s.last_published_at ? 'published' : 'idle';
+    }
+  }
+
   return {
-    status: s.status || 'idle',
+    status: effectiveStatus,
     lastPublishedAt: s.last_published_at || null,
     lastAttemptAt: s.last_attempt_at || null,
     lastUrl: s.last_url || null,
