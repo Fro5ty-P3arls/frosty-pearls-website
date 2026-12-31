@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
 import { useAuth } from './AuthContext';
@@ -18,8 +19,12 @@ export function AdminSessionLoader() {
 
 /** Blocks every /admin route until the backend confirms a session. */
 export function ProtectedRoute() {
-    const { isAuthenticated, isLoading } = useAuth();
+    const { isAuthenticated, isLoading, ensureSessionChecked } = useAuth();
     const location = useLocation();
+
+    useEffect(() => {
+        ensureSessionChecked();
+    }, [ensureSessionChecked]);
 
     if (isLoading) return <AdminSessionLoader />;
 
@@ -33,7 +38,11 @@ export function ProtectedRoute() {
 
 /** Keeps a signed-in admin out of the login / forgot / reset screens. */
 export function GuestOnlyRoute() {
-    const { isAuthenticated, isLoading } = useAuth();
+    const { isAuthenticated, isLoading, ensureSessionChecked } = useAuth();
+
+    useEffect(() => {
+        ensureSessionChecked();
+    }, [ensureSessionChecked]);
 
     if (isLoading) return <AdminSessionLoader />;
     if (isAuthenticated) return <Navigate to="/admin" replace />;

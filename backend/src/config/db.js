@@ -40,6 +40,10 @@ export async function query(text, params) {
  */
 export async function withTransaction(fn) {
   const client = await pool.connect();
+  const onClientError = (err) => {
+    console.error('[DB] Checked-out transaction client error:', err.code || err.message);
+  };
+  client.on('error', onClientError);
   try {
     await client.query('BEGIN');
     const result = await fn(client);
@@ -49,6 +53,7 @@ export async function withTransaction(fn) {
     await client.query('ROLLBACK').catch(() => {});
     throw err;
   } finally {
+    client.off('error', onClientError);
     client.release();
   }
 }

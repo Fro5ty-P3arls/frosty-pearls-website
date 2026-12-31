@@ -4,6 +4,7 @@ import {
     useContext,
     useEffect,
     useMemo,
+    useRef,
     useState,
 } from 'react';
 
@@ -30,15 +31,22 @@ function normalizeProfile(payload) {
     return null;
 }
 
+function isAdminPathname() {
+    if (typeof window === 'undefined') return false;
+    return window.location.pathname.startsWith('/admin');
+}
+
 export function AuthProvider({ children }) {
     const [admin, setAdmin] = useState(null);
-    const [isLoading, setIsLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(() => isAdminPathname());
+    const hasCheckedSessionRef = useRef(false);
 
     /**
      * Ask the backend who we are. This is the only source of truth —
      * `isAuthenticated` is always derived from it, never from storage.
      */
     const refreshSession = useCallback(async () => {
+        hasCheckedSessionRef.current = true;
         try {
             const sessionUser = normalizeProfile(await authApi.getSession());
 
@@ -71,8 +79,23 @@ export function AuthProvider({ children }) {
         }
     }, []);
 
-    // Verify the session once on boot (page load, refresh, direct URL).
+    const ensureSessionChecked = useCallback(async () => {
+        if (hasCheckedSessionRef.current) return;
+        setIsLoading(true);
+        try {
+            await refreshSession();
+        } finally {
+            setIsLoading(false);
+        }
+    }, [refreshSession]);
+
+    // Only verify the session on boot when visiting /admin routes so public pages stay 100% independent of Render.
     useEffect(() => {
+        if (!isAdminPathname()) {
+            setIsLoading(false);
+            return;
+        }
+
         let cancelled = false;
 
         (async () => {
@@ -127,8 +150,9 @@ export function AuthProvider({ children }) {
             login,
             logout,
             refreshSession,
+            ensureSessionChecked,
         }),
-        [admin, isLoading, login, logout, refreshSession],
+        [admin, isLoading, login, logout, refreshSession, ensureSessionChecked],
     );
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

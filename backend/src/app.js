@@ -29,10 +29,10 @@ app.set('trust proxy', env.trustProxy);
 // Security headers
 app.use(helmet());
 
-// CORS configured with explicit origin and credentials support for Better Auth cookies
+// CORS configured with explicit origins and credentials support for Better Auth cookies
 app.use(
   cors({
-    origin: env.frontendUrl,
+    origin: env.allowedOrigins,
     credentials: true,
   })
 );

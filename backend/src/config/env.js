@@ -122,8 +122,39 @@ function parseTrustProxy(raw) {
   return val;
 }
 
+function buildAllowedOrigins(rawFrontendUrl, rawExtraOrigins = '') {
+  const rawList = [
+    ...rawFrontendUrl.split(','),
+    ...rawExtraOrigins.split(','),
+  ]
+    .map((u) => u.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  const origins = new Set();
+  for (const origin of rawList) {
+    origins.add(origin);
+    try {
+      const parsed = new URL(origin);
+      if (parsed.protocol === 'https:' && !parsed.hostname.endsWith('.vercel.app')) {
+        if (parsed.hostname.startsWith('www.')) {
+          origins.add(`${parsed.protocol}//${parsed.hostname.slice(4)}${parsed.port ? `:${parsed.port}` : ''}`);
+        } else {
+          origins.add(`${parsed.protocol}//www.${parsed.hostname}${parsed.port ? `:${parsed.port}` : ''}`);
+        }
+      }
+    } catch {
+      // Keep raw string if URL parsing fails
+    }
+  }
+  return Object.freeze([...origins]);
+}
+
 const trustProxy = parseTrustProxy(process.env.TRUST_PROXY);
-const frontendUrl = process.env.FRONTEND_URL.trim().replace(/\/+$/, '');
+const allowedOrigins = buildAllowedOrigins(
+  process.env.FRONTEND_URL,
+  process.env.CORS_ORIGINS || ''
+);
+const frontendUrl = allowedOrigins[0];
 const appUrl = (
   process.env.BETTER_AUTH_URL?.trim() ||
   process.env.APP_URL?.trim() ||
@@ -136,6 +167,7 @@ export const env = Object.freeze({
   isProduction,
   trustProxy,
   frontendUrl,
+  allowedOrigins,
   appUrl,
   databaseUrl: process.env.DATABASE_URL.trim(),
   cloudinary: Object.freeze({

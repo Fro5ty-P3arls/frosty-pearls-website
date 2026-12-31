@@ -177,6 +177,10 @@ export async function processPendingOutboxBatch({ force = false, reason = 'outbo
   workerRunning = true;
 
   const lockClient = await pool.connect();
+  const onLockClientError = (err) => {
+    console.error('[OUTBOX] Checked-out lock client error:', err.code || err.message);
+  };
+  lockClient.on('error', onLockClientError);
   let hasAdvisoryLock = false;
 
   try {
@@ -317,6 +321,7 @@ export async function processPendingOutboxBatch({ force = false, reason = 'outbo
     if (hasAdvisoryLock) {
       await lockClient.query('SELECT pg_advisory_unlock($1);', [ADVISORY_LOCK_KEY]).catch(() => {});
     }
+    lockClient.off('error', onLockClientError);
     lockClient.release();
     workerRunning = false;
   }
