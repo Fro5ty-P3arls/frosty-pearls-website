@@ -80,7 +80,9 @@ async function fetchJsonWithTimeout(url, signal) {
 async function fetchBestSnapshot(signal) {
   const candidates = [];
   if (configuredSnapshotUrl) {
-    candidates.push(configuredSnapshotUrl);
+    // 15-second cache-buster so Cloudinary CDN edge nodes don't serve stale JSON after an admin publish
+    const sep = configuredSnapshotUrl.includes('?') ? '&' : '?';
+    candidates.push(`${configuredSnapshotUrl}${sep}t=${Math.floor(Date.now() / 15000)}`);
   } else if (devFallbackApiBase) {
     candidates.push(`${devFallbackApiBase}/api/snapshot/public`);
   }
